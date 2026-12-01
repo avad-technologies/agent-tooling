@@ -23,6 +23,8 @@ final class MCPTestHarness {
         assignments: [AssignmentContribution] = [],
         observations: [TargetObservation] = [],
         receipts: [OperationReceipt] = [],
+        homeRoot: URL? = nil,
+        managedPolicyPath: URL? = nil,
         now: Date = Date(timeIntervalSince1970: 1_756_000_000)
     ) throws {
         rootURL = FileManager.default.temporaryDirectory
@@ -38,7 +40,9 @@ final class MCPTestHarness {
             workspaceID: document.workspaceID, deviceID: device.deviceID)
         try store.initialize(document: document, device: device)
         for receipt in receipts { try store.recordOperationReceipt(receipt) }
-        service = ToolingMCPService(store: store, clock: { now })
+        service = ToolingMCPService(
+            store: store, homeRoot: homeRoot ?? rootURL.appending(path: "home"),
+            managedPolicyPath: managedPolicyPath, clock: { now })
     }
 
     deinit {

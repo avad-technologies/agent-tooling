@@ -26,6 +26,9 @@ struct ToolCallContext {
     /// This Mac's home, for reading a client's own configuration files. Reads
     /// only; this server never writes a native file.
     var homeRoot: URL
+    /// The same managed-policy layer used by the app; tests supply an isolated
+    /// path or nil rather than reading the host's policy.
+    var managedPolicyPath: URL?
     var now: Date
     var identifierFactory: () -> UUID
 

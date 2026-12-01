@@ -236,6 +236,58 @@ struct ReviewQueueTests {
                 .proposedName == "release-summary")
     }
 
+    @Test func choosingAnotherDraftAssistantQueuesADistinctReviewWithoutChangingTheFirst() throws {
+        let harness = try MCPTestHarness()
+        try harness.initialize()
+        var arguments: [String: JSONValue] = [
+            "instruction": .string("Summarize a release branch before tagging."),
+            "proposedName": .string("release-summary"),
+            "scope": .string("user"),
+            "targets": .array([.string("codex")]),
+        ]
+        _ = try harness.callTool("request_create_skill", arguments: arguments)
+        let first = try #require(harness.pendingRequests().first)
+        let originalDraft = try #require(try harness.store.requestDraft(first.id, as: SkillDraftRequest.self))
+
+        arguments["assistant"] = .string("claude-code")
+        let second = try harness.callTool("request_create_skill", arguments: arguments)
+        let requests = try harness.pendingRequests()
+        let claude = try #require(requests.first { $0.id != first.id })
+
+        #expect(second["collapsedIntoExistingRequest"]?.boolValue == false)
+        #expect(requests.count == 2)
+        #expect(claude.fingerprint != first.fingerprint)
+        #expect(try harness.store.requestDraft(first.id, as: SkillDraftRequest.self) == originalDraft)
+        #expect(try harness.store.requestDraft(claude.id, as: SkillDraftRequest.self)?.client == .claude)
+
+        // Both accepted spellings still identify the same assistant.
+        arguments["assistant"] = .string("claude")
+        #expect(try harness.callTool("request_create_skill", arguments: arguments)["collapsedIntoExistingRequest"]?.boolValue == true)
+        arguments["assistant"] = .string("codex")
+        #expect(try harness.callTool("request_create_skill", arguments: arguments)["collapsedIntoExistingRequest"]?.boolValue == true)
+        #expect(try harness.pendingRequests().count == 2)
+    }
+
+    @Test func aCollapsedCreateSkillRequestPreservesTheDraftAlreadyBeingReviewed() throws {
+        let harness = try MCPTestHarness()
+        try harness.initialize()
+        let arguments: [String: JSONValue] = [
+            "instruction": .string("Summarize a release branch before tagging."),
+            "scope": .string("user"),
+            "targets": .array([.string("codex")]),
+        ]
+        _ = try harness.callTool("request_create_skill", arguments: arguments)
+        let request = try #require(harness.pendingRequests().first)
+        var reviewed = try #require(try harness.store.requestDraft(request.id, as: SkillDraftRequest.self))
+        reviewed.instruction = "Use the release checklist selected in the app."
+        try harness.store.saveRequestDraft(request.id, reviewed)
+
+        let repeated = try harness.callTool("request_create_skill", arguments: arguments)
+
+        #expect(repeated["collapsedIntoExistingRequest"]?.boolValue == true)
+        #expect(try harness.store.requestDraft(request.id, as: SkillDraftRequest.self) == reviewed)
+    }
+
     @Test func aRequestWithAnInlineSecretIsRefused() throws {
         let harness = try MCPTestHarness()
         try harness.initialize()

@@ -98,10 +98,8 @@ struct HealthView: View {
         guard let checkedAt = session.lastCheckedAt else {
             return "Connections have not been checked yet."
         }
-        let attention = session.attentionCount
         let checked = "Checked \(SnapshotTime.compact(checkedAt))"
-        if attention == 0 { return "\(checked) · everything is connected" }
-        return "\(checked) · \(attention) need\(attention == 1 ? "s" : "") attention"
+        return "\(checked) · \(session.statusSummary)"
     }
 
     // MARK: - Body

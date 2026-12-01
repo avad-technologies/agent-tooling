@@ -144,6 +144,54 @@ export async function validateDevelopmentHelper(
   }
 }
 
+// The user opts into trusting a local helper, not whichever app happens to
+// handle the URL scheme. Keep navigation tied to that helper's own bundle.
+export async function validateDevelopmentInstallation(
+  candidateHelperPath: string,
+): Promise<VerifiedInstallation> {
+  const helperPath = await validateDevelopmentHelper(candidateHelperPath);
+  const appPath = await realpath(
+    path.resolve(path.dirname(candidateHelperPath), "..", ".."),
+  );
+  if (
+    path.extname(appPath) !== ".app" ||
+    !(await lstat(appPath)).isDirectory() ||
+    helperPath !== path.join(appPath, AGENT_TOOLING_HELPER_RELATIVE_PATH)
+  ) {
+    throw new InstallationSecurityError(
+      "The development helper must stay inside its app bundle.",
+    );
+  }
+  const identifier = await new Promise<string>((resolve, reject) => {
+    execFile(
+      "/usr/bin/plutil",
+      [
+        "-extract",
+        "CFBundleIdentifier",
+        "raw",
+        "-o",
+        "-",
+        path.join(appPath, "Contents", "Info.plist"),
+      ],
+      {
+        encoding: "utf8",
+        maxBuffer: MAX_CODESIGN_OUTPUT_BYTES,
+        timeout: CODESIGN_TIMEOUT_MS,
+      },
+      (error, stdout) => (error ? reject(error) : resolve(stdout.trim())),
+    );
+  });
+  if (
+    identifier !== AGENT_TOOLING_BUNDLE_ID ||
+    (await realpath(candidateHelperPath)) !== helperPath
+  ) {
+    throw new InstallationSecurityError(
+      "The development app does not match the selected Agent Tooling helper.",
+    );
+  }
+  return { appPath, helperPath };
+}
+
 export async function verifyCodeIdentity(
   codePath: string,
   expectedIdentifier: string,

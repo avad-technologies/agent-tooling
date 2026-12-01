@@ -20,6 +20,7 @@ final class ToolingMCPService {
 
     private let store: WorkspaceRevisionStore
     private let homeRoot: URL
+    private let managedPolicyPath: URL?
     private let clock: () -> Date
     private let identifierFactory: () -> UUID
     /// Self-reported by the caller, unverified, display only.
@@ -30,11 +31,13 @@ final class ToolingMCPService {
     init(
         store: WorkspaceRevisionStore,
         homeRoot: URL = FileManager.default.homeDirectoryForCurrentUser,
+        managedPolicyPath: URL? = ConfigurationLayerReader.managedPolicyPath(for: .claudeCode),
         clock: @escaping () -> Date = { .now },
         identifierFactory: @escaping () -> UUID = { UUID() }
     ) {
         self.store = store
         self.homeRoot = homeRoot
+        self.managedPolicyPath = managedPolicyPath
         self.clock = clock
         self.identifierFactory = identifierFactory
     }
@@ -89,7 +92,12 @@ final class ToolingMCPService {
 
         guard let id = request.id else { return nil }
         switch result {
-        case .success(let value): return try? JSONRPCEncoding.response(id: id, result: ResponseRedaction.redacted(value))
+        case .success(let value):
+            // Tool payloads and summaries are redacted before the payload is
+            // serialized into text. Treating that JSON as another string leaf
+            // would truncate or rewrite its syntax.
+            let response = request.method == "tools/call" ? value : ResponseRedaction.redacted(value)
+            return try? JSONRPCEncoding.response(id: id, result: response)
         case .failure(let error): return try? JSONRPCEncoding.failure(id: id, error: error)
         }
     }
@@ -169,6 +177,7 @@ final class ToolingMCPService {
                 client: client,
                 store: store,
                 homeRoot: homeRoot,
+                managedPolicyPath: managedPolicyPath,
                 now: clock(),
                 identifierFactory: identifierFactory
             )

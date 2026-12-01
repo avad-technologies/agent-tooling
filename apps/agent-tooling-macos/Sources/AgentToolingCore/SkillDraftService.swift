@@ -17,6 +17,12 @@ public struct SkillDraftRequest: Identifiable, Codable, Hashable, Sendable {
     public var projectRoot: String?
     public var targets: [ClientKind]
 
+    /// Shared by CLI and MCP admission. The assistant is an execution choice,
+    /// so otherwise identical requests for different assistants stay distinct.
+    public var pendingRequestFingerprintInputs: [String] {
+        [client.rawValue, proposedName ?? "", instruction, projectRoot ?? ""]
+    }
+
     public init(
         id: UUID = UUID(),
         client: ClientKind = .codex,

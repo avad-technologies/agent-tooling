@@ -64,7 +64,7 @@ struct AgentToolingCLI {
     private static func search(_ arguments: [String]) throws {
         let options = try CLIOptions(
             arguments: arguments,
-            valueOptions: ["--query", "--workspace", "--limit"],
+            valueOptions: ["--query", "--workspace", "--limit", "--kind"],
             flagOptions: ["--json"]
         )
         try options.requireNoPositionals()
@@ -83,8 +83,17 @@ struct AgentToolingCLI {
         } else {
             limit = IntegrationResponseLimits.searchDefaultLimit
         }
+        let kinds: Set<String>?
+        if let kind = options.value(for: "--kind") {
+            guard ["skill", "mcp-server", "plugin"].contains(kind) else {
+                throw CLIError.invalidValue("--kind")
+            }
+            kinds = [kind]
+        } else {
+            kinds = nil
+        }
         let snapshot = try Self.workspaceSnapshot(root: options.fileURL(for: "--workspace"))
-        try writeJSON(IntegrationSearchIndex.response(for: snapshot, query: query, limit: limit))
+        try writeJSON(IntegrationSearchIndex.response(for: snapshot, query: query, kinds: kinds, limit: limit))
     }
 
     /// Opens the workspace this Mac uses.
@@ -179,6 +188,14 @@ struct AgentToolingCLI {
         }
 
         let store = try Self.openWorkspace(root: options.fileURL(for: "--workspace"))
+        var draftRequest = SkillDraftRequest(
+            client: client,
+            instruction: instruction,
+            proposedName: proposedName,
+            scope: scope,
+            projectRoot: projectRoot,
+            targets: targets
+        )
         let outcome = try PendingRequestQueueService.enqueue(
             kind: .createSkill,
             title: "Create the skill '\(proposedName ?? "(unnamed)")'",
@@ -192,21 +209,14 @@ struct AgentToolingCLI {
                 projectRoot: projectRoot,
                 instruction: instruction
             ),
-            fingerprintInputs: [proposedName ?? "", instruction, projectRoot ?? ""],
+            fingerprintInputs: draftRequest.pendingRequestFingerprintInputs,
             clientLabel: "Agent Tooling CLI",
-            store: store
+            store: store,
+            identifier: draftRequest.id
         )
-        let draftRequest = SkillDraftRequest(
-            id: outcome.request.id,
-            client: client,
-            instruction: instruction,
-            proposedName: proposedName,
-            scope: scope,
-            projectRoot: projectRoot,
-            targets: targets
-        )
+        draftRequest.id = outcome.request.id
         do {
-            try store.saveRequestDraft(draftRequest.id, draftRequest)
+            try store.saveRequestDraft(draftRequest.id, draftRequest, replacingExisting: false)
         } catch {
             if !outcome.collapsed {
                 _ = try? PendingRequestQueueService.resolve(
@@ -257,7 +267,7 @@ struct AgentToolingCLI {
 
               scan [--home PATH]
               doctor [--home PATH]
-              search [--query TEXT] [--limit 1...100] [--workspace PATH] [--json]
+              search [--query TEXT] [--kind skill|mcp-server|plugin] [--limit 1...100] [--workspace PATH] [--json]
               request create-skill --provider claude|codex --scope global|project --targets LIST --instruction-stdin [--project PATH]
               export-diagnostics OUTPUT.json [--workspace PATH] [--home PATH] [--app-version VERSION]
 

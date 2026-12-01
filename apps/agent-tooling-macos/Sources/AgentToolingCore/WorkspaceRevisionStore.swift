@@ -452,12 +452,13 @@ public final class WorkspaceRevisionStore: @unchecked Sendable {
         }
     }
 
-    public func saveRequestDraft(_ id: UUID, _ draft: some Encodable) throws {
+    public func saveRequestDraft(_ id: UUID, _ draft: some Encodable, replacingExisting: Bool = true) throws {
         try transaction(write: true) { database in
             let payload = try AgentToolingCoding.encoder().encode(draft)
+            let conflictAction = replacingExisting ? "DO UPDATE SET payload = excluded.payload" : "DO NOTHING"
             try run(
                 "INSERT INTO request_drafts(id, payload) VALUES(?, ?) "
-                    + "ON CONFLICT(id) DO UPDATE SET payload = excluded.payload",
+                    + "ON CONFLICT(id) \(conflictAction)",
                 [.text(id.uuidString.lowercased()), .data(payload)], database)
         }
     }

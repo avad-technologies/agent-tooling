@@ -79,6 +79,34 @@ final class WorkspaceHealthSession {
     /// How many listed connections are in a state worth looking at.
     var attentionCount: Int { entries.filter { $0.status.needsAttention }.count }
 
+    var statusSummary: String { Self.statusSummary(for: results) }
+
+    /// A successful listing is not proof of connectivity: disabled entries and
+    /// apps that could not be checked must remain visible in the summary.
+    static func statusSummary(for results: [ConnectionHealthClientResult]) -> String {
+        guard !results.isEmpty else { return "no managed apps to check" }
+        let entries = results.flatMap(\.entries)
+        let unavailable = results.filter { $0.unavailableReason != nil }.count
+        if entries.isEmpty && unavailable == 0 { return "no connections found" }
+        let connected = entries.filter { $0.status == .connected }.count
+        if !entries.isEmpty && connected == entries.count && unavailable == 0 {
+            return "everything is connected"
+        }
+
+        var parts: [String] = []
+        if connected > 0 { parts.append("\(connected) connected") }
+        let attention = entries.filter { $0.status.needsAttention }.count
+        if attention > 0 { parts.append("\(attention) need\(attention == 1 ? "s" : "") attention") }
+        let disabled = entries.filter { $0.status == .disabled }.count
+        if disabled > 0 { parts.append("\(disabled) disabled") }
+        let notConfigured = entries.filter { $0.status == .notConfigured }.count
+        if notConfigured > 0 { parts.append("\(notConfigured) not configured") }
+        if unavailable > 0 {
+            parts.append("\(CountNoun("app").phrase(unavailable)) could not be checked")
+        }
+        return parts.joined(separator: " · ")
+    }
+
     /// How many listed connections need the person: signed out, failing, or
     /// waiting for approval. A status the app could not read is left out:
     /// Codex reports every connection that way, and a state nobody can act on

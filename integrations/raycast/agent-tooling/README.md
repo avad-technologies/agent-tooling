@@ -34,7 +34,8 @@ npm run dev
 For a local app build, enable **Allow Development Helper** in the extension's
 preferences and select `Agent Tooling.app/Contents/Helpers/agent-tooling`.
 Both the preference and Raycast development mode are required. Published builds
-reject this override.
+reject this override. Review links open the app containing the selected helper;
+standalone helpers can run commands but cannot open a development app.
 
 Raycast's full manifest validation also requires a developer account. Sign in
 with `npx ray login`, then replace `author` in `package.json` with the handle
@@ -73,8 +74,9 @@ agent-tooling request create-skill --provider codex --scope global \
   --targets codex --instruction-stdin --json
 ```
 
-Search returns at most 100 results and sets `truncated` when more match. Skill
-instructions travel over stdin. The request response contains an opaque ID and
+Search accepts `--kind skill|mcp-server|plugin`, filters before applying its
+100-result limit, and sets `truncated` when more of the selected kind match.
+Skill instructions travel over stdin. The request response contains an opaque ID and
 `pending-review` state; the desktop app handles generation and review. The
 provider is `codex` or `claude`; installation targets are chosen separately.
 `doctor` accepts exit codes `0` (healthy) and `2` (needs attention).

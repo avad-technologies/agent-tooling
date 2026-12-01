@@ -725,6 +725,10 @@ public actor OperationExecutor {
             // A deny check: nothing this app keeps is moved, however spelled.
             !PathContainment.mightContainLexically(destination, in: store.rootURL)
         else { throw OperationEngineError.unsafeDestination(rawPath) }
+        // The audited folder's ancestors may have changed before Apply. A
+        // terminal link is removable, but following a linked parent would move
+        // somebody else's folder into the workspace trash.
+        try validateContainedPath(destination.deletingLastPathComponent(), within: homeURL)
         return destination
     }
 
@@ -749,6 +753,7 @@ public actor OperationExecutor {
             }),
             !PathContainment.mightContainLexically(destination, in: store.rootURL)
         else { throw OperationEngineError.unsafeDestination(rawPath) }
+        try validateContainedPath(destination.deletingLastPathComponent(), within: homeURL)
         return destination
     }
 

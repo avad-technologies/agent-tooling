@@ -55,7 +55,9 @@ enum ReadOnlyTools {
             } else {
                 configuration = EffectiveConfigurationResolver.resolve(
                     adapter: ClaudeCodeConfigurationAdapter(), installedClientVersion: version,
-                    layers: try reader.claudeCodeLayers(homeRoot: context.homeRoot, projectRoot: projectRoot))
+                    layers: try reader.claudeCodeLayers(
+                        homeRoot: context.homeRoot, projectRoot: projectRoot,
+                        managedPolicyPath: context.managedPolicyPath))
             }
         } catch {
             return ToolOutcome(
