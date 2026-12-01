@@ -155,6 +155,30 @@ struct SkillAdoptionTests {
         #expect(receipt.results.first?.output.contains("not touched") == true)
     }
 
+    @Test(arguments: [".claude", ".claude/skills"])
+    func removalRefusesAnAncestorReplacedByALinkAfterReview(_ ancestorPath: String) async throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let folder = try fixture.skillFolder(named: "docx")
+        let plan = removal(folder.path(percentEncoded: false))
+        let ancestor = fixture.home.appending(path: ancestorPath)
+        let original = fixture.root.appending(path: "original")
+        let unrelated = fixture.root.appending(path: "unrelated")
+        let relativeCopy = ancestorPath == ".claude" ? "skills/docx" : "docx"
+        let unrelatedFile = unrelated.appending(path: relativeCopy).appending(path: "notes.txt")
+        try FileManager.default.createDirectory(at: unrelatedFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("Keep this unrelated folder.".utf8).write(to: unrelatedFile)
+
+        try FileManager.default.moveItem(at: ancestor, to: original)
+        try FileManager.default.createSymbolicLink(at: ancestor, withDestinationURL: unrelated)
+        let receipt = await OperationEngine(store: fixture.store, homeURL: fixture.home).execute(plan)
+
+        #expect(receipt.results.first?.status == .failed)
+        #expect(try String(contentsOf: unrelatedFile, encoding: .utf8) == "Keep this unrelated folder.")
+        #expect(FileManager.default.fileExists(atPath: original.appending(path: relativeCopy + "/SKILL.md").path))
+        #expect(!FileManager.default.fileExists(atPath: fixture.store.rootURL.appending(path: "trash").path))
+    }
+
     @Test func removalRefusesAnythingOutsideASkillsFolder() async throws {
         let fixture = try Fixture()
         defer { fixture.remove() }
@@ -181,5 +205,65 @@ struct SkillAdoptionTests {
         let engine = OperationEngine(store: fixture.store, homeURL: fixture.home)
         let receipt = await engine.execute(removal(fixture.home.appending(path: ".claude/skills/absent").path(percentEncoded: false)))
         #expect(receipt.results.first?.status == .skipped)
+    }
+
+    private func cacheRemoval(_ path: URL) -> OperationPlan {
+        OperationPlan(
+            kind: .installPlugin, title: "Remove an old cache", summary: "s",
+            steps: [.init(kind: .removeUnmanagedPluginCache, title: "Remove", detail: "d", destinationPath: path.path, isReversible: true)])
+    }
+
+    @Test(arguments: [".claude/plugins/cache", ".claude/plugins/cache/example", ".claude/plugins/cache/example/tool"])
+    func cacheRemovalRefusesAnAncestorReplacedByALinkAfterReview(_ ancestorPath: String) async throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let relativeVersion = ".claude/plugins/cache/example/tool/1.0.0"
+        let version = fixture.home.appending(path: relativeVersion)
+        try FileManager.default.createDirectory(at: version, withIntermediateDirectories: true)
+        try Data("original".utf8).write(to: version.appending(path: "plugin.json"))
+        let plan = cacheRemoval(version)
+        let original = fixture.root.appending(path: "original-cache")
+        let unrelated = fixture.root.appending(path: "unrelated-cache")
+        let relativeCopy = String(relativeVersion.dropFirst(ancestorPath.count + 1))
+        let unrelatedFile = unrelated.appending(path: relativeCopy).appending(path: "notes.txt")
+        try FileManager.default.createDirectory(at: unrelatedFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("unrelated".utf8).write(to: unrelatedFile)
+
+        let ancestor = fixture.home.appending(path: ancestorPath)
+        try FileManager.default.moveItem(at: ancestor, to: original)
+        try FileManager.default.createSymbolicLink(at: ancestor, withDestinationURL: unrelated)
+        let receipt = await OperationEngine(store: fixture.store, homeURL: fixture.home).execute(plan)
+
+        #expect(receipt.results.first?.status == .failed)
+        #expect(try String(contentsOf: unrelatedFile, encoding: .utf8) == "unrelated")
+        #expect(try String(contentsOf: original.appending(path: relativeCopy + "/plugin.json"), encoding: .utf8) == "original")
+        #expect(!FileManager.default.fileExists(atPath: fixture.store.rootURL.appending(path: "trash").path))
+    }
+
+    @Test(arguments: [false, true])
+    func cacheRemovalPreservesFoldersInTrashAndLeavesLeafLinkTargetsAlone(_ isLink: Bool) async throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let version = fixture.home.appending(path: ".claude/plugins/cache/example/tool/1.0.0")
+        let target = isLink ? fixture.root.appending(path: "linked-version") : version
+        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+        try Data("cached plugin".utf8).write(to: target.appending(path: "plugin.json"))
+        if isLink {
+            try FileManager.default.createDirectory(at: version.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(at: version, withDestinationURL: target)
+        }
+
+        let receipt = await OperationEngine(store: fixture.store, homeURL: fixture.home).execute(cacheRemoval(version))
+
+        #expect(receipt.results.first?.status == .succeeded)
+        #expect(!FileManager.default.fileExists(atPath: version.path))
+        let trash = fixture.store.rootURL.appending(path: "trash")
+        let stamp = try #require(try FileManager.default.contentsOfDirectory(at: trash, includingPropertiesForKeys: nil).first)
+        let kept = stamp.appending(path: "tool-1.0.0")
+        #expect(try String(contentsOf: kept.appending(path: "plugin.json"), encoding: .utf8) == "cached plugin")
+        if isLink {
+            #expect(try kept.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
+            #expect(try String(contentsOf: target.appending(path: "plugin.json"), encoding: .utf8) == "cached plugin")
+        }
     }
 }

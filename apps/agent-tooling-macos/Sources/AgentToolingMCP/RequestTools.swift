@@ -81,6 +81,15 @@ enum RequestTools {
         }
 
         let identifier = context.identifierFactory()
+        var draft = SkillDraftRequest(
+            id: identifier,
+            client: assistant,
+            instruction: instruction,
+            proposedName: proposedName,
+            scope: scope,
+            projectRoot: projectRoot,
+            targets: targets
+        )
         let outcome = try enqueueRequest(
             context: context,
             kind: .createSkill,
@@ -92,24 +101,15 @@ enum RequestTools {
             targets: targets,
             reason: nil,
             reviewDetails: PendingRequestReviewDetails(projectRoot: projectRoot, instruction: instruction),
-            fingerprintInputs: [proposedName ?? "", instruction, projectRoot ?? ""],
+            fingerprintInputs: draft.pendingRequestFingerprintInputs,
             identifier: identifier
         )
 
-        // Keep the app's local draft payload bound to the queue row even when
-        // this call collapsed into an identical older request. That repairs a
-        // missing payload instead of leaving a review row that can never open.
-        let draft = SkillDraftRequest(
-            id: outcome.request.id,
-            client: assistant,
-            instruction: instruction,
-            proposedName: proposedName,
-            scope: scope,
-            projectRoot: projectRoot,
-            targets: targets
-        )
+        // Repair a missing payload for a collapsed row without replacing a
+        // draft the app may already have opened or edited.
+        draft.id = outcome.request.id
         do {
-            try context.store.saveRequestDraft(draft.id, draft)
+            try context.store.saveRequestDraft(draft.id, draft, replacingExisting: false)
         } catch {
             if !outcome.collapsed {
                 _ = try? PendingRequestQueueService.resolve(

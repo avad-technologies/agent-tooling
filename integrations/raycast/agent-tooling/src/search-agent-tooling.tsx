@@ -5,7 +5,7 @@ import {
   List,
   openExtensionPreferences,
 } from "@raycast/api";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   openAgentToolingRoute,
   searchAgentTooling,
@@ -42,15 +42,20 @@ export default function SearchAgentToolingCommand() {
         isLoading: true,
         error: undefined,
       }));
-      void searchAgentTooling(query.trim(), controller.signal)
-        .then((response) =>
+      void searchAgentTooling(
+        query.trim(),
+        controller.signal,
+        kind === "all" ? undefined : kind,
+      )
+        .then((response) => {
+          if (controller.signal.aborted) return;
           setState({
             isLoading: false,
             results: response.results,
             totalResults: response.totalResults,
             truncated: response.truncated,
-          }),
-        )
+          });
+        })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
           setState({
@@ -67,15 +72,7 @@ export default function SearchAgentToolingCommand() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, reloadToken]);
-
-  const visibleResults = useMemo(
-    () =>
-      kind === "all"
-        ? state.results
-        : state.results.filter((result) => result.kind === kind),
-    [kind, state.results],
-  );
+  }, [query, kind, reloadToken]);
 
   return (
     <List
@@ -116,7 +113,7 @@ export default function SearchAgentToolingCommand() {
             </ActionPanel>
           }
         />
-      ) : visibleResults.length === 0 && !state.isLoading ? (
+      ) : state.results.length === 0 && !state.isLoading ? (
         <List.EmptyView
           icon={Icon.MagnifyingGlass}
           title={query ? "No Matching Components" : "No Components Found"}
@@ -130,11 +127,11 @@ export default function SearchAgentToolingCommand() {
         <List.Section
           title={
             state.truncated
-              ? `Showing ${visibleResults.length} of ${state.totalResults} — type to narrow`
+              ? `Showing ${state.results.length} of ${state.totalResults} — type to narrow`
               : undefined
           }
         >
-          {visibleResults.map((result) => (
+          {state.results.map((result) => (
             <ResultItem key={`${result.kind}:${result.id}`} result={result} />
           ))}
         </List.Section>

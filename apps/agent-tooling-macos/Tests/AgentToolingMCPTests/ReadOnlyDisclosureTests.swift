@@ -106,6 +106,34 @@ struct ReadOnlyDisclosureTests {
         assertNothingSensitive(payload, tool: "search_inventory")
     }
 
+    @Test(arguments: ToolingMCPService.supportedProtocolVersions)
+    func largeTextResponsesRemainCompleteJSONAndMatchTheRedactedStructuredPayload(protocolVersion: String) throws {
+        let ordinary = (0..<40).map { index in
+            ArtifactRecord(
+                identity: .init(id: ArtifactID(), kind: .skill, displayName: "Review fixture \(index)"),
+                authority: .centralPersonal, declaredName: "review-fixture-\(index)",
+                contentDigest: .init(value: String(repeating: "a", count: 64)))
+        }
+        let harness = try MCPTestHarness(artifacts: compromisingArtifacts() + ordinary)
+        try harness.send(method: "initialize", params: .object(["protocolVersion": .string(protocolVersion)]))
+
+        let result = try harness.send(
+            method: "tools/call",
+            params: .object([
+                "name": .string("search_inventory"),
+                "arguments": .object(["limit": .number(100)]),
+            ]))
+        let structured = try #require(result["structuredContent"])
+        let text = try #require(result["content"]?.arrayValue?.last?.objectValue?["text"]?.stringValue)
+        let decoded = try AgentToolingCoding.decoder().decode(JSONValue.self, from: Data(text.utf8))
+
+        #expect(text.count > ResponseRedaction.maximumStringCharacters)
+        #expect(decoded == structured)
+        #expect(decoded.objectValue?["results"]?.arrayValue?.count == 43)
+        #expect(decoded.objectValue?["truncated"]?.boolValue == false)
+        assertNothingSensitive(result, tool: "search_inventory text and structured output")
+    }
+
     @Test func theLibraryHasNowhereToPutAnEndpointOrAPath() throws {
         let harness = try MCPTestHarness(artifacts: compromisingArtifacts())
         try harness.initialize()

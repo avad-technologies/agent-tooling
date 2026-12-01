@@ -30,20 +30,28 @@ jobs:
           VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          pr="$(gh pr view "$PR_NUMBER" --repo "$REPOSITORY" --json isDraft,mergeStateStatus,headRefOid,author --jq '.')"
+          pr="$(gh pr view "$PR_NUMBER" --repo "$REPOSITORY" --json isDraft,mergeStateStatus,headRefOid,author,changedFiles --jq '.')"
           test "$(jq -r '.isDraft' <<<"$pr")" = false
           test "$(jq -r '.mergeStateStatus' <<<"$pr")" = CLEAN
           test "$(jq -r '.headRefOid' <<<"$pr")" = "$VALIDATED_SHA"
           test "$(jq -r '.author.login' <<<"$pr")" != "github-actions[bot]"
-          printf 'number=%s\nsha=%s\n' "$PR_NUMBER" "$VALIDATED_SHA" >> "$GITHUB_OUTPUT"
+          printf 'number=%s\nsha=%s\nchanged_files=%s\n' "$PR_NUMBER" "$VALIDATED_SHA" "$(jq -r '.changedFiles' <<<"$pr")" >> "$GITHUB_OUTPUT"
 
       - name: Refuse workflow changes
         env:
           GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pull.outputs.number }}
+          CHANGED_FILES: ${{ steps.pull.outputs.changed_files }}
         run: |
           set -euo pipefail
-          if gh api --paginate "repos/${{ github.repository }}/pulls/$PR_NUMBER/files" --jq '.[].filename' | grep -q '^\.github/workflows/'; then
+          # The files endpoint cannot return more than 3,000 records, even
+          # with pagination. A larger change cannot be fully checked here.
+          test "$CHANGED_FILES" -le 3000
+          # Finish the checked fetch before matching: grep -q can close a
+          # pipeline early, and an if condition suppresses errexit failures.
+          files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)')"
+          if grep -q '^\.github/workflows/' <<< "$files"; then
             echo 'Refusing to auto-merge a pull request that changes a workflow.' >&2
             exit 1
           fi

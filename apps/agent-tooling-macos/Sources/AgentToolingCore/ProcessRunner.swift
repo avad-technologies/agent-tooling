@@ -132,6 +132,7 @@ public struct ProcessCommandRunner: CommandRunning, StandardInputCommandRunning 
                 if controller.completeTimeoutWindow() {
                     throw ProcessCommandRunnerError.timedOut(executable)
                 }
+                try Task.checkCancellation()
                 throw error
             }
         } onCancel: {
@@ -197,11 +198,11 @@ public struct ProcessCommandRunner: CommandRunning, StandardInputCommandRunning 
         defer { controller.finish(process) }
         // Start draining before writing input so a process that emits output
         // before consuming stdin cannot fill a pipe and deadlock the caller.
-        async let output = drain(standardOutput.fileHandleForReading, maximumBytes: maximumOutputBytes)
-        async let error = drain(standardError.fileHandleForReading, maximumBytes: maximumOutputBytes)
+        async let output = drain(standardOutput.fileHandleForReading, maximumBytes: maximumOutputBytes, controller: controller)
+        async let error = drain(standardError.fileHandleForReading, maximumBytes: maximumOutputBytes, controller: controller)
         if let standardInput, let inputPipe {
             do {
-                try await write(standardInput, to: inputPipe.fileHandleForWriting)
+                try await write(standardInput, to: inputPipe.fileHandleForWriting, controller: controller)
             } catch {
                 controller.terminate()
                 throw error
@@ -356,17 +357,21 @@ public struct ProcessCommandRunner: CommandRunning, StandardInputCommandRunning 
         return value
     }
 
-    private static func drain(_ handle: FileHandle, maximumBytes: Int) async throws -> CapturedStream {
+    private static func drain(
+        _ handle: FileHandle, maximumBytes: Int, controller: RunningProcessController
+    ) async throws -> CapturedStream {
         try await withCheckedThrowingContinuation { continuation in
             let captured = ProcessStreamCapture(limit: maximumBytes)
             let channel = DispatchIO(type: .stream, fileDescriptor: handle.fileDescriptor, queue: pipeIOQueue) { _ in
                 try? handle.close()
             }
             channel.setLimit(highWater: readChunkBytes)
+            controller.install(channel)
             channel.read(offset: 0, length: Int.max, queue: pipeIOQueue) { done, chunk, error in
                 if let chunk { captured.append(chunk) }
                 guard done else { return }
                 channel.close()
+                controller.finish(channel)
                 if error == 0 {
                     continuation.resume(returning: captured.result())
                 } else {
@@ -376,16 +381,18 @@ public struct ProcessCommandRunner: CommandRunning, StandardInputCommandRunning 
         }
     }
 
-    private static func write(_ data: Data, to handle: FileHandle) async throws {
+    private static func write(_ data: Data, to handle: FileHandle, controller: RunningProcessController) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
             let channel = DispatchIO(type: .stream, fileDescriptor: handle.fileDescriptor, queue: pipeIOQueue) { _ in
                 // EOF must reach the child even if the caller is cancelled or a write fails.
                 try? handle.close()
             }
             let bytes = data.withUnsafeBytes { DispatchData(bytes: $0) }
+            controller.install(channel)
             channel.write(offset: 0, data: bytes, queue: pipeIOQueue) { done, _, error in
                 guard done else { return }
                 channel.close()
+                controller.finish(channel)
                 if error == 0 {
                     continuation.resume()
                 } else {
@@ -463,6 +470,7 @@ private final class RunningProcessController: @unchecked Sendable {
     private var terminationRequested = false
     private var timeoutRequested = false
     private var timeoutActive = true
+    private var channels: [ObjectIdentifier: DispatchIO] = [:]
 
     var didTimeOut: Bool {
         lock.withLock { timeoutRequested }
@@ -479,6 +487,18 @@ private final class RunningProcessController: @unchecked Sendable {
         if terminateNow, process.isRunning { signal(process, groupIdentifier: groupIdentifier, signal: SIGTERM) }
     }
 
+    func install(_ channel: DispatchIO) {
+        let stopNow = lock.withLock {
+            channels[ObjectIdentifier(channel)] = channel
+            return terminationRequested
+        }
+        if stopNow { channel.close(flags: .stop) }
+    }
+
+    func finish(_ channel: DispatchIO) {
+        _ = lock.withLock { channels.removeValue(forKey: ObjectIdentifier(channel)) }
+    }
+
     func requestTimeoutIfActive() {
         lock.lock()
         guard timeoutActive else {
@@ -490,7 +510,12 @@ private final class RunningProcessController: @unchecked Sendable {
         timeoutRequested = true
         let process = process
         let groupIdentifier = processGroupIdentifier
+        let channels = Array(channels.values)
         lock.unlock()
+        // A descendant may still hold a pipe after the direct child has exited.
+        // Stop pending reads and writes as well as the process so EOF is never
+        // required to complete a timed-out command.
+        for channel in channels { channel.close(flags: .stop) }
         terminate(process, groupIdentifier: groupIdentifier)
     }
 
@@ -507,7 +532,9 @@ private final class RunningProcessController: @unchecked Sendable {
         terminationRequested = true
         let process = process
         let groupIdentifier = processGroupIdentifier
+        let channels = Array(channels.values)
         lock.unlock()
+        for channel in channels { channel.close(flags: .stop) }
         terminate(process, groupIdentifier: groupIdentifier)
     }
 

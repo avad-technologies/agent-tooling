@@ -8,6 +8,7 @@ import {
 import { spawn } from "node:child_process";
 import {
   CreateSkillDraftInput,
+  ComponentKind,
   decodeDoctorResponse,
   decodeRequestResponse,
   decodeSearchResponse,
@@ -20,6 +21,7 @@ import {
   AGENT_TOOLING_BUNDLE_ID,
   developmentHelperOverrideAllowed,
   validateDevelopmentHelper,
+  validateDevelopmentInstallation,
   validatePackagedInstallation,
 } from "./installation-security";
 import { normalizeFilePreference } from "./paths";
@@ -75,9 +77,18 @@ export class AgentToolingFailure extends Error {
 export async function searchAgentTooling(
   query: string,
   signal?: AbortSignal,
+  kind?: ComponentKind,
 ): Promise<SearchResponse> {
   const output = await runAgentTooling(
-    ["search", "--query", query, "--limit", "100", "--json"],
+    [
+      "search",
+      "--query",
+      query,
+      "--limit",
+      "100",
+      ...(kind ? ["--kind", kind] : []),
+      "--json",
+    ],
     {
       timeoutMs: 15_000,
       signal,
@@ -109,6 +120,20 @@ export async function createSkillDraft(
 export async function openAgentToolingRoute(
   route: AgentToolingRoute,
 ): Promise<void> {
+  const override = developmentHelperOverride();
+  if (override) {
+    let appPath: string;
+    try {
+      ({ appPath } = await validateDevelopmentInstallation(override));
+    } catch {
+      throw new AgentToolingFailure(
+        "app-invalid",
+        "Choose the CLI helper inside your local Agent Tooling.app to open development reviews.",
+      );
+    }
+    await open(routeURL(route), appPath);
+    return;
+  }
   const app = await findAgentToolingApplication();
   await open(routeURL(route), app);
 }
@@ -176,21 +201,27 @@ async function findVerifiedAgentToolingApplication(): Promise<{
   );
 }
 
-async function resolveCLIPath(): Promise<string> {
+function developmentHelperOverride(): string | undefined {
   const preferences = getPreferenceValues<ExtensionPreferences>();
   const override = normalizeFilePreference(preferences.cliPath);
+  if (
+    override &&
+    !developmentHelperOverrideAllowed(
+      environment.isDevelopment,
+      preferences.allowDevelopmentHelperOverride,
+    )
+  ) {
+    throw new AgentToolingFailure(
+      "helper-invalid",
+      "The CLI helper override is available only in Raycast development mode after explicit opt-in.",
+    );
+  }
+  return override;
+}
+
+async function resolveCLIPath(): Promise<string> {
+  const override = developmentHelperOverride();
   if (override) {
-    if (
-      !developmentHelperOverrideAllowed(
-        environment.isDevelopment,
-        preferences.allowDevelopmentHelperOverride,
-      )
-    ) {
-      throw new AgentToolingFailure(
-        "helper-invalid",
-        "The CLI helper override is available only in Raycast development mode after explicit opt-in.",
-      );
-    }
     try {
       return await validateDevelopmentHelper(override);
     } catch {

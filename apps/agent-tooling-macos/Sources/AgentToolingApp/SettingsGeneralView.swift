@@ -24,6 +24,8 @@ struct SettingsGeneralView: View {
     private enum DeviceChoice: Hashable {
         case checkOnOpen
         case run(AssistantRunCopy.Run)
+        case updateCheck
+        case updatePolicy(ToolingItemKind)
     }
 
     var body: some View {
@@ -292,7 +294,7 @@ struct SettingsGeneralView: View {
     /// How this Mac handles updates to what it manages. One cadence, and per
     /// kind the choice between installing a found update at once and leaving
     /// it on Home with an Update button.
-    private var updatesCard: some View {
+    var updatesCard: some View {
         let updates = workspace.updates
         return TitledCard("Updates") {
             VStack(alignment: .leading, spacing: 0) {
@@ -308,12 +310,19 @@ struct SettingsGeneralView: View {
                         }
                         .secondaryActionStyle()
                         .disabled(updates.isBusy)
-                        Picker("Check for updates", selection: binding(\.cadence)) {
+                        Picker("Check for updates", selection: binding(\.cadence, choice: .updateCheck)) {
                             ForEach(UpdateCheckCadence.allCases, id: \.self) { Text($0.title).tag($0) }
                         }
                         .labelsHidden()
                         .frame(width: Size.pickerWidth)
                     }
+                }
+                failureLine(under: .updateCheck)
+                if let message = updates.errorMessage {
+                    SaveFailureLine(text: message)
+                        .padding(.leading, Hairline.afterLeading(Size.glyphSlot))
+                        .padding(.trailing, Space.xl)
+                        .padding(.bottom, Space.md)
                 }
                 Hairline()
                 policyRow(
@@ -338,6 +347,7 @@ struct SettingsGeneralView: View {
         return "Not checked yet. \(workspace.device.updatePolicy.cadence.detail)"
     }
 
+    @ViewBuilder
     private func policyRow(_ title: String, kind: ToolingItemKind, symbol: String, detail: String) -> some View {
         InfoRow(title, detail: detail) {
             Image(systemName: symbol).foregroundStyle(.secondary).frame(width: Size.glyphSlot)
@@ -347,6 +357,7 @@ struct SettingsGeneralView: View {
                 selection: Binding(
                     get: { workspace.device.updatePolicy.policy(for: kind) },
                     set: { value in
+                        lastChanged = .updatePolicy(kind)
                         var policy = workspace.device.updatePolicy
                         policy.setPolicy(value, for: kind)
                         Task { await workspace.device.setUpdatePolicy(policy) }
@@ -357,12 +368,14 @@ struct SettingsGeneralView: View {
             .labelsHidden()
             .frame(width: Size.pickerWidth)
         }
+        failureLine(under: .updatePolicy(kind))
     }
 
-    private func binding<Value>(_ keyPath: WritableKeyPath<UpdatePolicy, Value>) -> Binding<Value> {
+    private func binding<Value>(_ keyPath: WritableKeyPath<UpdatePolicy, Value>, choice: DeviceChoice) -> Binding<Value> {
         Binding(
             get: { workspace.device.updatePolicy[keyPath: keyPath] },
             set: { value in
+                lastChanged = choice
                 var policy = workspace.device.updatePolicy
                 policy[keyPath: keyPath] = value
                 Task { await workspace.device.setUpdatePolicy(policy) }

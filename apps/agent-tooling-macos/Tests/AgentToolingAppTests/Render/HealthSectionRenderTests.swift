@@ -87,6 +87,11 @@ struct HealthSectionRenderTests {
         await session.check()
         #expect(session.results.first?.unavailableReason != nil)
 
-        try expectDrawn(render(session, device: fixture.workspace.device))
+        let view = render(session, device: fixture.workspace.device)
+        try expectDrawn(view)
+        let text = accessibilitySnapshot(view)
+            .flatMap { [$0.label, $0.value].compactMap { $0 } }.joined(separator: "\n")
+        #expect(text.contains("1 app could not be checked"))
+        #expect(!text.contains("everything is connected"))
     }
 }
