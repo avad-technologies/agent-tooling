@@ -3,8 +3,8 @@
 Agent Tooling manages a local library of skills, plugins, and MCP connections
 for Codex, Claude Code, Gemini CLI, Kiro CLI, Grok Build, and Antigravity CLI.
 It is built with SwiftUI and stores its workspace in SQLite. Grok Build,
-Antigravity CLI, the expanded Gemini support and Apps → Access are available
-in source builds and have not shipped in the 0.1.0 preview.
+Antigravity CLI, the expanded Gemini support and Apps → Access require
+version 0.2.0 or later.
 
 [Overview and screenshots](../../README.md) ·
 [Compatibility](../../docs/compatibility.md) ·
@@ -13,7 +13,7 @@ in source builds and have not shipped in the 0.1.0 preview.
 ## Install
 
 Requires macOS 26 or later and Apple Silicon. Download the signed and notarized
-[0.1.0 preview](https://github.com/avad-technologies/agent-tooling/releases/tag/agent-tooling-app-v0.1.0),
+[0.2.0 preview](https://github.com/avad-technologies/agent-tooling/releases/tag/agent-tooling-app-v0.2.0),
 or [build from source](#build-and-run).
 Open `Agent-Tooling-arm64.dmg` and drag **Agent Tooling** into
 **Applications**. Eject the DMG and open the app from Applications. To update,

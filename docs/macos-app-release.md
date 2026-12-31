@@ -16,9 +16,9 @@ and lists these dependencies separately.
 
 ## Current download
 
-The signed and notarized [0.1.0 preview](https://github.com/avad-technologies/agent-tooling/releases/tag/agent-tooling-app-v0.1.0)
+The signed and notarized [0.2.0 preview](https://github.com/avad-technologies/agent-tooling/releases/tag/agent-tooling-app-v0.2.0)
 is available for Apple Silicon and macOS 26 or later. It was built from
-`2bd1cefc84fdce6b44adabd88bcfd72041d1aa0a` using local Developer ID and
+`3487ba918066be49d4a1d53053ae86a93115d07d` using local Developer ID and
 notarization credentials. Its annotated tag points to that exact source commit.
 Release assets include the verified DMG, SHA-256 checksum, and SPDX manifest;
 this local release does not include GitHub build attestations. See its release
@@ -84,8 +84,8 @@ After the release changes have merged and validation passes, create an
 annotated tag from the intended commit on `main`:
 
 ```sh
-git tag -a agent-tooling-app-v0.1.0 -m "Agent Tooling 0.1.0"
-git push origin agent-tooling-app-v0.1.0
+git tag -a agent-tooling-app-v<version> -m "Agent Tooling <version>"
+git push origin agent-tooling-app-v<version>
 ```
 
 Approve the `macos-release` environment deployment in Actions. Publication

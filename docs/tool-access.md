@@ -1,6 +1,6 @@
 # Tool access and T3 Code
 
-**Applies to current source builds.** The signed 0.1.0 preview predates
+**Requires Agent Tooling 0.2.0 or later.** The 0.1.0 preview predates
 Apps → Access, Grok Build and Antigravity CLI support.
 
 ## Why a Mac can have tools and no T3 Code servers

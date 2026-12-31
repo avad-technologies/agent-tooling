@@ -22,8 +22,8 @@ is disabled until the extension's signing identity is configured at build time.
 
 Assign hotkeys in Raycast Settings after importing the extension. **Review
 Tool Access** opens the review from Welcome before library setup. This command and
-targeting Grok Build or Antigravity CLI require the current
-source build of Agent Tooling. A draft can target any of the six coding apps.
+targeting Grok Build or Antigravity CLI require Agent
+Tooling 0.2.0 or later. A draft can target any of the six coding apps.
 The installed Claude Code and Codex clients remain the available writers.
 
 ## Development
