@@ -20,12 +20,12 @@ a guarantee that every feature works on every newer client build.
 | Antigravity CLI | 1.5.27 | Isolated user add, list, disable, enable and remove, native plugin listing and shared MCP settings |
 | Agent Skills validation | `skills-ref` 0.1.1 | `agentskills validate` |
 
-The newer Google and Grok checks above describe source builds. They are
-observations from temporary homes with synthetic servers, without account
-sign-in. They establish argument and file formats. They do not set new
-minimum versions, guarantee runtime connectivity or change the signed 0.1.0
-download. Kiro CLI has fixture coverage for its supported skill and MCP
-formats. Unsupported operations remain available for manual review.
+The newer Google and Grok checks above apply to Agent Tooling 0.2.0 and later.
+They are observations from temporary homes with synthetic servers, without
+account sign-in. They establish argument and file formats. They do not set new
+minimum versions or guarantee runtime connectivity. Kiro CLI has fixture
+coverage for its supported skill and MCP formats. Unsupported operations remain
+available for manual review.
 
 [Apps → Access](tool-access.md) also reviews T3 Code, Claude Duet, Grok Bot,
 Dot, Gemini and Antigravity. These views cannot assign tools to a companion

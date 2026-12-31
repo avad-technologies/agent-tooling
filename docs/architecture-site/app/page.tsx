@@ -121,8 +121,7 @@ export default function Home() {
               <a className="button secondary" href={`${repository}#build-from-source`}>Build from source</a>
             </div>
             <p className="release-note">
-              Signed and notarized 0.1.0 preview available for Apple Silicon and macOS 26 or later.
-              The access review is in the source build.
+              Signed and notarized 0.2.0 preview available for Apple Silicon and macOS 26 or later.
             </p>
           </div>
           <SourceExample />
@@ -169,7 +168,7 @@ export default function Home() {
 
         <section aria-labelledby="clients-title">
           <div className="section-heading">
-            <p className="eyebrow">In the current source build</p>
+            <p className="eyebrow">Supported in 0.2.0</p>
             <h2 id="clients-title">Six coding clients, each with its own settings</h2>
           </div>
           <div className="client-grid">
@@ -182,8 +181,7 @@ export default function Home() {
           </div>
           <p className="support-note">
             Install and sign in to clients separately. Grok Build, Antigravity CLI,
-            the updated Gemini integration, and Apps → Access are unreleased.
-            The 0.1.0 download predates these changes.
+            the updated Gemini integration, and Apps → Access require 0.2.0 or later.
             See the <a href={`${docs}/compatibility.md`}>compatibility notes</a>.
           </p>
         </section>

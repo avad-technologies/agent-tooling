@@ -12,7 +12,7 @@ test("exports the public app guide with accurate installation links", async () =
   for (const client of ["Codex", "Claude Code", "Gemini CLI", "Kiro CLI", "Grok Build", "Antigravity CLI"]) {
     assert.ok(html.includes(client), `Missing supported client: ${client}`);
   }
-  assert.match(html, /Signed and notarized 0.1.0 preview available/);
+  assert.match(html, /Signed and notarized 0.2.0 preview available/);
   assert.ok(html.includes('href="https://github.com/avad-technologies/agent-tooling/releases"'));
   assert.ok(html.includes('href="https://github.com/avad-technologies/agent-tooling#build-from-source"'));
   assert.match(html, /Apple Silicon/);
@@ -26,7 +26,7 @@ test("provides accessible navigation and documents optional network use", async 
   assert.match(html, /aria-label="Main navigation"/);
   assert.match(html, /id="privacy"/);
   assert.match(html, /id="access"/);
-  for (const term of ["T3 Code", "Claude Duet", "Grok Bot", "Dot", "Gemini", "Antigravity", "tool-access.md", "unreleased"]) {
+  for (const term of ["T3 Code", "Claude Duet", "Grok Bot", "Dot", "Gemini", "Antigravity", "tool-access.md", "require 0.2.0 or later"]) {
     assert.ok(html.includes(term), `Missing access guide text: ${term}`);
   }
   assert.match(html, /services you choose/);

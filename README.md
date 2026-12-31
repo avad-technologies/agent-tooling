@@ -16,13 +16,12 @@ your setup.
 
 **Requires macOS 26 or later and an Apple Silicon Mac.**
 
-**[Download the signed and notarized 0.1.0 preview](https://github.com/avad-technologies/agent-tooling/releases/download/agent-tooling-app-v0.1.0/Agent-Tooling-arm64.dmg).**
-See [release notes and checksums](https://github.com/avad-technologies/agent-tooling/releases/tag/agent-tooling-app-v0.1.0)
+**[Download the signed and notarized 0.2.0 preview](https://github.com/avad-technologies/agent-tooling/releases/download/agent-tooling-app-v0.2.0/Agent-Tooling-arm64.dmg).**
+See [release notes and checksums](https://github.com/avad-technologies/agent-tooling/releases/tag/agent-tooling-app-v0.2.0)
 for validation details and preview limitations.
 
-**In source builds** you can also use Grok Build, Antigravity CLI, updated
-Gemini support and the [Apps → Access review](docs/tool-access.md).
-These changes are unreleased. The download above is still the 0.1.0 preview.
+Version 0.2.0 adds Grok Build, Antigravity CLI, updated Gemini support and the
+[Apps → Access review](docs/tool-access.md).
 
 Open `Agent-Tooling-arm64.dmg`, drag **Agent
 Tooling** into **Applications**, eject the DMG, and open the app. To update,
@@ -49,8 +48,8 @@ depend on each client's version; see [compatibility](docs/compatibility.md).
 
 ## Set up your Mac
 
-In source builds, choose **Review tool access before setup…** on the welcome
-screen to inspect this Mac before deciding to start or join a library.
+Choose **Review tool access before setup…** on the welcome screen to inspect
+this Mac before deciding to start or join a library.
 
 Guided setup lets you choose clients, review the locations Agent Tooling will
 read, and build a library from what it finds. Then choose tools to install,
