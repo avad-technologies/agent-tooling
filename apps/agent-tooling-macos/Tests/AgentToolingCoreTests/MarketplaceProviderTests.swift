@@ -71,8 +71,9 @@ struct MarketplaceProviderTests {
     }
 
     @Test func officialRegistryRejectsInsecureSourcesAndBadResponses() async throws {
+        let insecureURL = try #require(URL(string: "http://registry.example"))
         #expect(throws: MarketplaceProviderError.self) {
-            _ = try OfficialMCPRegistryProvider(baseURL: try #require(URL(string: "http://registry.example")))
+            _ = try OfficialMCPRegistryProvider(baseURL: insecureURL)
         }
 
         let stub = MarketplaceHTTPStub(payload: Data("{}".utf8), statusCode: 503)
@@ -114,7 +115,7 @@ struct MarketplaceProviderTests {
         let page = try await provider.search(MarketplaceQuery())
 
         let remote = try #require(page.packages.first(where: { $0.name == "com.example/remote-docs" }))
-        #expect(remote.nativeInstalls.count == 4)
+        #expect(Set(remote.nativeInstalls.map(\.client)) == Set(ClientKind.allCases))
         #expect(
             remote.nativeInstalls.first(where: { $0.client == .kiro })?.arguments
                 == ["mcp", "add", "--name", "remote-docs", "--url", "https://example.com/mcp", "--scope", "global", "--force"]
@@ -124,7 +125,13 @@ struct MarketplaceProviderTests {
                 == ["mcp", "add", "remote-docs", "--url", "https://example.com/mcp"]
         )
         let local = try #require(page.packages.first(where: { $0.name == "com.example/local-search" }))
-        #expect(local.nativeInstalls.count == 4)
+        #expect(Set(local.nativeInstalls.map(\.client)) == Set(ClientKind.allCases))
+        #expect(
+            remote.nativeInstalls.first(where: { $0.client == .grok })?.arguments
+                == ["mcp", "add", "--scope", "user", "--transport", "http", "remote-docs", "https://example.com/mcp"])
+        #expect(
+            local.nativeInstalls.first(where: { $0.client == .antigravity })?.arguments
+                == ["mcp", "add", "--type", "stdio", "local-search", "--", "npx", "-y", "@example/local-search@3.0.0"])
         #expect(
             local.nativeInstalls.first(where: { $0.client == .kiro })?.arguments
                 == [

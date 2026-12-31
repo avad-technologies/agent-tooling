@@ -46,16 +46,16 @@ final class StageAppearanceFade {
 
         func updateNSView(_ nsView: AnchorView, context: Context) {
             nsView.fade = fade
-            fade.window = nsView.window
+            fade.window = nsView.attachedWindow
         }
     }
 
-    final class AnchorView: NSView {
+    final class AnchorView: WindowAttachmentView {
         weak var fade: StageAppearanceFade?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            fade?.window = window
+            fade?.window = attachedWindow
         }
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }

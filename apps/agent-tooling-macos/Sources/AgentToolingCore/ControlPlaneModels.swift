@@ -34,6 +34,8 @@ public enum TargetSurface: String, Codable, CaseIterable, Identifiable, Sendable
     case geminiIDE
     case geminiCloud
     case kiroCLI
+    case grokBuild
+    case antigravityCLI
 
     public var id: String { rawValue }
     public var client: ClientKind? {
@@ -42,6 +44,8 @@ public enum TargetSurface: String, Codable, CaseIterable, Identifiable, Sendable
         case .codexCLI, .codexDesktop, .codexCloud: .codex
         case .geminiCLI, .geminiIDE, .geminiCloud: .gemini
         case .kiroCLI: .kiro
+        case .grokBuild: .grok
+        case .antigravityCLI: .antigravity
         }
     }
 
@@ -57,6 +61,8 @@ public enum TargetSurface: String, Codable, CaseIterable, Identifiable, Sendable
         case .geminiIDE: "Gemini IDE"
         case .geminiCloud: "Gemini web"
         case .kiroCLI: "Kiro CLI"
+        case .grokBuild: "Grok Build"
+        case .antigravityCLI: "Antigravity CLI"
         }
     }
 

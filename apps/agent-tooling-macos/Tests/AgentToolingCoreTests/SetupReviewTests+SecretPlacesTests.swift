@@ -42,6 +42,10 @@ struct SetupReviewSecretPlacesTests {
                 "Read(//Users/example/.codex/shell_snapshots/**)", "Read(//Users/example/.codex/log/**)",
                 "Read(//Users/example/.kiro/crew/**)", "Read(//Users/example/.kiro/crew-auth-staging/**)",
                 "Read(//Users/example/.kiro/logs/**)",
+                "Read(//Users/example/.gemini/tmp/**)", "Read(//Users/example/.gemini/history/**)",
+                "Read(//Users/example/.gemini/antigravity/**)", "Read(//Users/example/.gemini/antigravity-cli/**)",
+                "Read(//Users/example/.gemini/config/projects/**)", "Read(//Users/example/.gemini/projects.json*)",
+                "Read(//Users/example/.gemini/config/config.json*)", "Read(//Users/example/.gemini/config/mcp_config.json*)",
             ] {
                 #expect(denied.contains(rule), "\(rule) is not denied when web is \(web)")
             }

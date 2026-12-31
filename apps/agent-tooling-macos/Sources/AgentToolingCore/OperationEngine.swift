@@ -663,6 +663,8 @@ public actor OperationExecutor {
             (homeURL.appending(path: ".agents/skills", directoryHint: .isDirectory), homeURL),
             (homeURL.appending(path: ".gemini/skills", directoryHint: .isDirectory), homeURL),
             (homeURL.appending(path: ".kiro/skills", directoryHint: .isDirectory), homeURL),
+            (homeURL.appending(path: ".grok/skills", directoryHint: .isDirectory), homeURL),
+            (homeURL.appending(path: ".gemini/config/skills", directoryHint: .isDirectory), homeURL),
         ].map { ($0.0.standardizedFileURL, $0.1.standardizedFileURL) }
 
         // Folders this device registered. Each is its own anchor, so the item
@@ -690,6 +692,7 @@ public actor OperationExecutor {
                     (projectRoot.appending(path: ".agents/skills", directoryHint: .isDirectory), projectRoot),
                     (projectRoot.appending(path: ".gemini/skills", directoryHint: .isDirectory), projectRoot),
                     (projectRoot.appending(path: ".kiro/skills", directoryHint: .isDirectory), projectRoot),
+                    (projectRoot.appending(path: ".grok/skills", directoryHint: .isDirectory), projectRoot),
                 ].map { ($0.0.standardizedFileURL, $0.1.standardizedFileURL) })
             if linkedUpdate {
                 permittedSkillRoots.append((projectRoot.appending(path: ".codex/skills").standardizedFileURL, projectRoot))
@@ -713,7 +716,9 @@ public actor OperationExecutor {
     /// from; a project folder is not offered here.
     private func unmanagedSkillCopy(_ rawPath: String) throws -> URL {
         let destination = URL(fileURLWithPath: rawPath).standardizedFileURL
-        let roots = [".claude/skills", ".agents/skills", ".codex/skills", ".gemini/skills", ".kiro/skills"].map {
+        let roots = [
+            ".claude/skills", ".agents/skills", ".codex/skills", ".gemini/skills", ".kiro/skills", ".grok/skills", ".gemini/config/skills",
+        ].map {
             homeURL.appending(path: $0, directoryHint: .isDirectory).standardizedFileURL
         }
         guard OperationCommandPolicy.isSafeMCPIdentifier(destination.lastPathComponent),

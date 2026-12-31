@@ -1,5 +1,9 @@
 # Account surfaces v1
 
+For T3 settings, saved permission rules, and companion checks for Claude
+Duet, Grok Bot, Dot, Gemini and Antigravity, see [tool access](tool-access.md).
+These checks are independent of the account readers described here.
+
 Status: implemented and fixture-tested. Live subscription sign-in has not
 been verified. Response fixtures cover Claude Code 2.1.300 and Codex 0.162.1
 (`codex app-server`); local settings edits follow the documented client keys.

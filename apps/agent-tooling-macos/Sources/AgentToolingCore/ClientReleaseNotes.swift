@@ -81,7 +81,7 @@ public struct ClientReleaseNotesService: Sendable {
             // ones after it, up to a few ahead.
             let (major, minor) = Self.majorMinor(installedVersion) ?? (2, 20)
             return (0..<4).compactMap { offset in URL(string: "https://kiro.dev/changelog/cli/\(major)-\(minor + offset)/") }
-        case .gemini:
+        case .gemini, .grok, .antigravity:
             return []
         }
     }
@@ -103,7 +103,7 @@ public struct ClientReleaseNotesService: Sendable {
                 case .claude: notes += Self.parseMarkdownChangelog(text, client: client, source: source.absoluteString)
                 case .codex: notes += Self.parseGitHubReleases(text, client: client)
                 case .kiro: notes += Self.parseKiroPage(text, client: client, source: source.absoluteString)
-                case .gemini: break
+                case .gemini, .grok, .antigravity: break
                 }
             } catch {
                 failures.append(error.localizedDescription)

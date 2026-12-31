@@ -217,7 +217,7 @@ final class WorkspaceAccountsSession {
                 // Read the way the engine reads it to apply, so a file over the
                 // limit, or one that is there but cannot be read, is held in
                 // the plan with the reason rather than rehearsed as empty.
-                let file = ClientConfigurationFile.settings(for: provider.client)
+                let file = provider.settingsFile
                 plans[provider] = AccountPreferencePlanner.plan(
                     preferences: preferences, observation: observation,
                     configuration: Result { try file.readText(homeURL: home) })

@@ -8,7 +8,7 @@ import Testing
 
 /// Your apps, the read and what was found draw at the stage's size in light
 /// and dark, still and at the sample world's clock; the four tiles stand at
-/// the same place on every face (x 136 / 332 / 528 / 724, y 170) and Your
+/// the same place on every face (y 170) and Your
 /// apps' ⌘ keys sit at y 306; drawing Your apps and What Agent Tooling reads
 /// runs nothing; and content that arrives after the stage laid out leaves
 /// its window as it was.
@@ -157,7 +157,7 @@ struct LaunchpadReadsRenderTests {
         nothing.choosePath(.startHere)
         faces.append(("V01", try frames(empty.stage(nothing))))
 
-        let centres: [ClientKind: CGFloat] = [.codex: 136, .claude: 332, .gemini: 528, .kiro: 724]
+        let centres: [ClientKind: CGFloat] = [.codex: 110, .claude: 238, .gemini: 366, .kiro: 494, .grok: 622, .antigravity: 750]
         for (face, found) in faces {
             for client in ClientKind.allCases {
                 let tile = try #require(found[LaunchpadFrames.tile(client)], "\(face) drew no tile for \(client)")

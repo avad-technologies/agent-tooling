@@ -21,7 +21,7 @@ tier and sets `destructiveHint` false and `idempotentHint` true for every tool.
 
 `ToolCatalog.tools` is `readOnlyTools + reviewQueueTools`:
 
-- Read-only (eight): `search_inventory`, `get_component`, `get_client_status`,
+- Read-only (nine): `search_inventory`, `get_component`, `get_client_status`,
   `get_effective_settings`, `list_receipts`, `get_receipt`,
   `list_pending_requests`, `get_request_status`, `open_review_screen` (which
   only builds and validates an `agent-tooling://` link).
@@ -36,11 +36,23 @@ never branched on.
 
 ## Behaviour
 
+The stdio helper processes one JSON-RPC message per line. Keep stdin open
+between requests. Wait for the initialization reply, send
+`notifications/initialized`, then request `tools/list`. The transport test
+uses an open pipe and waits for each response. Sending all messages at once
+and closing the input can hide startup timeouts in interactive clients.
+
 A read-only tool returns persisted state. `get_client_status` reports the
-observations the app saved during its last setup check; it starts no scan and
-runs no command. A queue tool appends one row and returns a request id and a
-link; the plan is composed in-app, from the app's own state, when the person
-opens that link. A request stays `pending-review` until a person decides; the
+latest saved observations and runs no client commands. Every observation
+includes a `managed` flag and its own check time. `managedTargets` lists
+the coding apps in scope on this Mac. A selected command without a saved
+check appears under `unobservedTargets`. One checked but unavailable appears
+under `unavailableTargets`. `isHealthy` requires at least one managed
+command and a successful availability check for every managed command.
+An optional app outside that selection stays visible in `clients`.
+
+A queue tool appends one row and returns a request id and a link. The app
+composes the plan from its own state when the person opens that link. A request stays `pending-review` until a person decides; the
 server is never told of an approval and reports none. A repeat collapses into
 the existing row. `request_add_mcp_server` validates the endpoint with the same
 `MCPDefinitionValidator` the app uses, which refuses an inline API key or token
@@ -82,6 +94,8 @@ receipt shows Agent Tooling made
 ([deployment](workspace-deployment-v1.md#taking-agent-toolings-own-connection-out-d10)).
 
 `open_review_screen` links to sections only (`ExternalAppSection`). The
+`access` section opens [Apps → Access](tool-access.md). Opening that route
+does not run the local check or return its contents to an agent. The
 setup stage's `agent-tooling://setup` is a route of its own
 (`ExternalAppRoute.setup`), so the server neither lists nor builds it.
 
@@ -99,12 +113,15 @@ review. The in-app MCP test console exercises it.
 - `ReadOnlyDisclosureTests.swift` — read tools never return secrets or paths.
 - `ReviewQueueTests.swift` — one row per call, collapse on repeat, endpoint
   refusal.
-- `ProtocolTests.swift`, `InventoryAnswerTests.swift` — handshake and answers.
+- `ProtocolTests.swift` — interactive initialization, tool listing, fragmented
+  input, size limits and recovery after a rejected frame.
+- `InventoryAnswerTests.swift` — inventory, managed health, unchecked targets
+  and unavailable commands.
 
 ## Not covered
 
 The server reports the app's last persisted scan rather than scanning live. A
-request's `targets` name `codex`, `claude-code`, `gemini` and `kiro-cli`
+request's `targets` name `codex`, `claude-code`, `gemini`, `kiro-cli`, `grok` and `antigravity`
 (`ToolSchema.targetNames`), at most one of each (`maxItems` is the count). The
 request-to-apply handoff is the app's reviewed path, which this doc does not
 cover.

@@ -14,8 +14,8 @@ path.
 
 `SkillCreatorClients.swift` holds the client adapters and command shapes.
 `SkillCreatorClientAdapter` has one implementation per driveable client:
-`ClaudeSkillCreatorAdapter` and `CodexSkillCreatorAdapter`. Gemini CLI and Kiro
-CLI have no adapter (`unsupportedClient`). Each adapter builds its start and
+`ClaudeSkillCreatorAdapter` and `CodexSkillCreatorAdapter`. Gemini CLI, Kiro CLI,
+Grok Build and Antigravity CLI can receive skills but have no writing adapter (`unsupportedClient`). Each adapter builds its start and
 continue argument lists and parses one turn's output into a
 `SkillCreatorParsedTurn` (reply, session id, notes, failed).
 

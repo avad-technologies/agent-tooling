@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import os
 import re
 import shlex
@@ -14,6 +15,16 @@ class CIContractTests(unittest.TestCase):
         workflow = (REPOSITORY_ROOT / ".github/workflows/macos-app.yml").read_text()
         jobs = workflow.split("\njobs:\n", maxsplit=1)[1]
         return dict(re.findall(r"(?ms)^  ([\w-]+):\n(.*?)(?=^  [\w-]+:\n|\Z)", jobs))
+
+    def test_raycast_validation_keeps_output_out_of_the_installed_extension(self) -> None:
+        manifest = REPOSITORY_ROOT / "integrations/raycast/agent-tooling/package.json"
+        scripts = json.loads(manifest.read_text())["scripts"]
+        self.assertIn("npm run build", scripts["verify-source"])
+        # The environment flag alone still targets the installed extension.
+        build = shlex.split(scripts["build"])
+        self.assertEqual(build[:2], ["ray", "build"])
+        self.assertIn("--output", build)
+        self.assertEqual(build[build.index("--output") + 1], "./dist")
 
     def test_auto_merge_waits_for_the_aggregate_validation_workflow(self) -> None:
         validation = (REPOSITORY_ROOT / ".github/workflows/validate.yml").read_text()

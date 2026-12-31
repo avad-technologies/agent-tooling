@@ -2,19 +2,16 @@ import Foundation
 
 /// Which tools inside one MCP server a person has decided they want.
 ///
-/// This is an **intent record**, not an enforced restriction. Agent Tooling
-/// writes no per-tool switch into Claude Code, Codex, or Gemini CLI, because
-/// none of them exposes one that this app configures. The record travels with
-/// the server's desired state and the interface says so in as many words.
+/// This records preferences only. Permission rules belong to the host
+/// running the server and can differ between clients and sessions.
 public struct MCPCapabilityIntent: Codable, Hashable, Sendable, Identifiable {
     public static let maximumToolNames = 500
     public static let maximumToolNameCharacters = 256
 
     /// The one sentence the interface must show wherever these toggles appear.
     public static let enforcementNotice =
-        "Recorded intent, not an enforced restriction. Agent Tooling does not write a per-tool rule into any client, "
-        + "so every tool this server exposes still reaches Claude Code, Codex, and Gemini CLI. "
-        + "Enforcing it needs a per-tool permission rule in the client's own settings, which Agent Tooling does not manage."
+        "These selections record your preferences. Agent Tooling does not write a per-tool rule into any client. "
+        + "To restrict a tool, change permissions in each app that runs this server."
 
     public var id: String { serverID }
     public var serverID: String
@@ -43,7 +40,7 @@ public struct MCPCapabilityIntent: Codable, Hashable, Sendable, Identifiable {
     /// `nil` until a live test has told the app which tools exist.
     public var summary: String? {
         guard totalCount > 0 else { return nil }
-        return "\(enabledCount)/\(totalCount) enabled"
+        return "\(enabledCount)/\(totalCount) selected"
     }
 
     public var hasDecisions: Bool { !disabledToolNames.isEmpty }

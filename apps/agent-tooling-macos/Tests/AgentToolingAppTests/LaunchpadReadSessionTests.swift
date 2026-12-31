@@ -439,7 +439,7 @@ struct LaunchpadReadSessionTests {
         #expect(summary.commands == 9)
         #expect(summary.looked.map(\.client) == [.codex, .claude, .gemini])
         #expect(summary.looked.map(\.version) == ["0.164.0", "2.1.304", "0.38.2"])
-        #expect(summary.notFound == [.kiro])
+        #expect(summary.notFound == [.kiro, .grok, .antigravity])
         #expect(summary.skipped.isEmpty)
         // Nothing in any app was run that was not on the list.
         #expect(fixture.observer.fullChecks == 0)

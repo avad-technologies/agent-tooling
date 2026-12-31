@@ -131,18 +131,17 @@ struct GeminiCLIAdapter: TargetAdapter, DeclaresLocalReads {
     }
 
     /// `~/.agents/skills` is Codex's folder, which Gemini CLI also reads.
-    /// `~/.gemini/extensions` is walked for skills and listed for extensions.
+    /// Extension skills are attributed to their supplying manifest.
     func readLocations(homeURL: URL) -> ClientReadLocations {
         ClientReadLocations(
             client: client,
             configurationFiles: [
                 homeURL.appending(path: ".gemini/settings.json"),
-                homeURL.appending(path: ".gemini/settings.toml"),
+                homeURL.appending(path: ".gemini/mcp-server-enablement.json"),
             ],
             skillRoots: [
                 homeURL.appending(path: ".gemini/skills", directoryHint: .isDirectory),
                 homeURL.appending(path: ".agents/skills", directoryHint: .isDirectory),
-                homeURL.appending(path: ".gemini/extensions", directoryHint: .isDirectory),
             ],
             pluginRoots: [homeURL.appending(path: ".gemini/extensions", directoryHint: .isDirectory)],
             commands: [ClientReadLocations.versionArguments]
@@ -208,14 +207,83 @@ struct KiroCLIAdapter: TargetAdapter, DeclaresLocalReads {
     }
 }
 
+struct GrokBuildAdapter: TargetAdapter, DeclaresLocalReads {
+    let client: ClientKind = .grok
+    let surface: TargetSurface = .grokBuild
+    let capabilities = TargetCapabilities(
+        supportsPluginInstall: false, supportsProjectScope: true, supportsLocalMarketplace: false,
+        supportsMCPAuthentication: false, supportsConnectorDiscovery: false, requiresNewSession: true,
+        requiresRestart: false, supportsMachineReadableOutput: true)
+    var locate: @Sendable (ClientKind, URL) -> URL? = ClientAdapterRegistry.liveLocate
+
+    func readLocations(homeURL: URL) -> ClientReadLocations {
+        ClientReadLocations(
+            client: client,
+            configurationFiles: [homeURL.appending(path: ".grok/config.toml")],
+            skillRoots: [homeURL.appending(path: ".grok/skills", directoryHint: .isDirectory)],
+            pluginRoots: [
+                homeURL.appending(path: ".grok/plugins", directoryHint: .isDirectory),
+                homeURL.appending(path: ".grok/installed-plugins", directoryHint: .isDirectory),
+            ],
+            commands: [
+                ClientReadLocations.versionArguments, ClientReadLocations.pluginListArguments, ClientReadLocations.mcpListArguments,
+            ])
+    }
+
+    func scan(homeURL: URL, runner: any CommandRunning) async -> TargetObservation {
+        await LocalTargetScan.perform(
+            surface: surface, homeURL: homeURL, locations: readLocations(homeURL: homeURL), capabilities: capabilities,
+            runner: runner, locate: locate)
+    }
+
+    func skillDestination(skillID: String, homeURL: URL) -> URL {
+        homeURL.appending(path: ".grok/skills/\(skillID)", directoryHint: .isDirectory)
+    }
+}
+
+/// Antigravity uses Google's own MCP file, even when Gemini CLI is installed too.
+struct AntigravityCLIAdapter: TargetAdapter, DeclaresLocalReads {
+    let client: ClientKind = .antigravity
+    let surface: TargetSurface = .antigravityCLI
+    let capabilities = TargetCapabilities(
+        supportsPluginInstall: false, supportsProjectScope: true, supportsLocalMarketplace: false,
+        supportsMCPAuthentication: false, supportsConnectorDiscovery: false, requiresNewSession: true,
+        requiresRestart: false, supportsMachineReadableOutput: true)
+    var locate: @Sendable (ClientKind, URL) -> URL? = ClientAdapterRegistry.liveLocate
+
+    func readLocations(homeURL: URL) -> ClientReadLocations {
+        ClientReadLocations(
+            client: client,
+            configurationFiles: [homeURL.appending(path: ".gemini/config/mcp_config.json")],
+            skillRoots: [
+                homeURL.appending(path: ".gemini/config/skills", directoryHint: .isDirectory),
+                homeURL.appending(path: ".gemini/antigravity-cli/skills", directoryHint: .isDirectory),
+                homeURL.appending(path: ".gemini/skills", directoryHint: .isDirectory),
+                homeURL.appending(path: ".agents/skills", directoryHint: .isDirectory),
+            ],
+            pluginRoots: [homeURL.appending(path: ".gemini/config/plugins", directoryHint: .isDirectory)],
+            commands: [ClientReadLocations.versionArguments, ClientReadLocations.pluginListArguments])
+    }
+
+    func scan(homeURL: URL, runner: any CommandRunning) async -> TargetObservation {
+        await LocalTargetScan.perform(
+            surface: surface, homeURL: homeURL, locations: readLocations(homeURL: homeURL), capabilities: capabilities,
+            runner: runner, locate: locate)
+    }
+
+    func skillDestination(skillID: String, homeURL: URL) -> URL {
+        homeURL.appending(path: ".gemini/config/skills/\(skillID)", directoryHint: .isDirectory)
+    }
+}
+
 public struct ClientAdapterRegistry: Sendable {
     public let adapters: [any TargetAdapter]
 
-    /// The four adapters this app ships. Named here rather than inline in the
+    /// The adapters this app ships. Named here rather than inline in the
     /// initializer so the adapter types themselves stay internal: only the
     /// protocol they satisfy needs to cross the module boundary.
     public static let bundledAdapters: [any TargetAdapter] = [
-        ClaudeCodeAdapter(), CodexAdapter(), GeminiCLIAdapter(), KiroCLIAdapter(),
+        ClaudeCodeAdapter(), CodexAdapter(), GeminiCLIAdapter(), KiroCLIAdapter(), GrokBuildAdapter(), AntigravityCLIAdapter(),
     ]
 
     public init(adapters: [any TargetAdapter] = ClientAdapterRegistry.bundledAdapters) {
@@ -226,14 +294,14 @@ public struct ClientAdapterRegistry: Sendable {
     /// is given another.
     static let liveLocate: @Sendable (ClientKind, URL) -> URL? = { ClientExecutableLocator.locate($0, homeURL: $1) }
 
-    /// The four bundled adapters, each finding its tool with `locate` instead
+    /// The bundled adapters, each finding its tool with `locate` instead
     /// of the locator's own search. The stage passes the detection it drew;
     /// a fixture passes one that sees only its own home, so a tool installed
     /// on the Mac running the tests is never found.
     public static func bundled(locate: @escaping @Sendable (ClientKind, URL) -> URL?) -> ClientAdapterRegistry {
         ClientAdapterRegistry(adapters: [
             ClaudeCodeAdapter(locate: locate), CodexAdapter(locate: locate), GeminiCLIAdapter(locate: locate),
-            KiroCLIAdapter(locate: locate),
+            KiroCLIAdapter(locate: locate), GrokBuildAdapter(locate: locate), AntigravityCLIAdapter(locate: locate),
         ])
     }
 
@@ -267,6 +335,8 @@ public struct ClientAdapterRegistry: Sendable {
         case .codex: CodexAdapter()
         case .gemini: GeminiCLIAdapter()
         case .kiro: KiroCLIAdapter()
+        case .grok: GrokBuildAdapter()
+        case .antigravity: AntigravityCLIAdapter()
         }
     }
 

@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// The MCP specification recommends stdio precisely because it "limits access
@@ -29,7 +30,7 @@ final class StdioTransport: MessageTransport {
     private let input: FileHandle
     private let output: FileHandle
     private let maximumFrameBytes: Int
-    private let chunkBytes = 32 * 1_024
+    private var chunk = [UInt8](repeating: 0, count: 32 * 1_024)
     private var buffer = Data()
     private var reachedEndOfInput = false
     private var isSkippingOversizedFrame = false
@@ -74,11 +75,22 @@ final class StdioTransport: MessageTransport {
                 isSkippingOversizedFrame = true
                 throw StdioTransportError.frameTooLarge(maximumFrameBytes)
             }
-            guard let chunk = try input.read(upToCount: chunkBytes), !chunk.isEmpty else {
+            // Foundation can wait to fill a read(upToCount:) on a pipe. A client
+            // keeps stdin open and waits for the reply before sending more.
+            // One bounded POSIX read returns as soon as bytes are available.
+            let count = chunk.withUnsafeMutableBytes { Darwin.read(input.fileDescriptor, $0.baseAddress, $0.count) }
+            if count < 0 {
+                let error = errno
+                if error == EINTR { continue }
+                reachedEndOfInput = true
+                buffer.removeAll()
+                throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO)
+            }
+            if count == 0 {
                 reachedEndOfInput = true
                 continue
             }
-            buffer.append(chunk)
+            buffer.append(contentsOf: chunk.prefix(count))
         }
     }
 

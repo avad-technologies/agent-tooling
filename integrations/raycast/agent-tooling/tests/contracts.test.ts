@@ -12,6 +12,7 @@ import { routeURL } from "../src/lib/routes";
 describe("Agent Tooling JSON contracts", () => {
   it("builds typed navigation routes without embedding insight data", () => {
     expect(routeURL({ kind: "overview" })).toBe("agent-tooling://overview");
+    expect(routeURL({ kind: "access" })).toBe("agent-tooling://access");
     expect(routeURL({ kind: "insights" })).toBe("agent-tooling://insights");
     expect(routeURL({ kind: "sync" })).toBe("agent-tooling://sync");
     expect(

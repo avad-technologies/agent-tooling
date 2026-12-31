@@ -171,7 +171,7 @@ public actor SkillDraftService {
         switch client {
         case .claude: SkillCreatorLocator.claudeAvailability(homeURL: homeURL)
         case .codex: SkillCreatorLocator.codexAvailability(skillCreatorURL: skillCreatorURL)
-        case .gemini, .kiro: .unsupportedClient
+        case .gemini, .kiro, .grok, .antigravity: .unsupportedClient
         }
     }
 

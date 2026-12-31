@@ -307,7 +307,11 @@ enum ClientSelection {
         let parts = URL(fileURLWithPath: path).standardizedFileURL.pathComponents
         if parts.contains(".claude") { return .claude }
         if parts.contains(".codex") || parts.contains(".agents") { return .codex }
-        if parts.contains(".gemini") { return .gemini }
+        if parts.contains(".grok") { return .grok }
+        if parts.contains(".kiro") { return .kiro }
+        if let index = parts.lastIndex(of: ".gemini") {
+            return parts.dropFirst(index + 1).first == "config" ? .antigravity : .gemini
+        }
         return nil
     }
 }

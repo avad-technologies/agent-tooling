@@ -222,9 +222,16 @@ enum ReadOnlyTools {
     // MARK: - Clients
 
     private static func getClientStatus(_ context: ToolCallContext) throws -> ToolOutcome {
-        let snapshot = try context.snapshot()
-        let observations = snapshot.targetObservations
-        let unavailable = observations.filter { !$0.isCommandAvailable }.map(\.surface)
+        // Read preferences and observations at one revision. A saved scan can
+        // predate a newly selected client or include an optional, absent CLI.
+        guard let device = try context.store.snapshot()?.device else { throw WorkspaceRevisionStoreError.notInitialized }
+        let observations = device.observations
+        let selected = ClientVisibilityPolicy.effectiveEnabledClients(
+            preferences: device.applicationState?.preferences, observations: observations)
+        let managed = ClientKind.allCases.filter(selected.contains).map(\.defaultSurface)
+        let observed = Set(observations.map(\.surface))
+        let unobserved = managed.filter { !observed.contains($0) }
+        let unavailable = observations.filter { managed.contains($0.surface) && !$0.isCommandAvailable }.map(\.surface)
         let lastScannedAt = observations.map(\.lastScannedAt).max()
 
         let clients = observations.map { observation -> JSONValue in
@@ -232,6 +239,7 @@ enum ReadOnlyTools {
                 "surface": .string(observation.surface.rawValue),
                 "displayName": .string(observation.surface.displayName),
                 "installed": .bool(observation.installed),
+                "managed": .bool(managed.contains(observation.surface)),
                 "commandAvailable": .bool(observation.commandAvailable),
                 "version": optionalString(observation.version.map { String($0.prefix(64)) }),
                 "skillCount": .number(Double(observation.discoveredSkills.count)),
@@ -247,7 +255,9 @@ enum ReadOnlyTools {
 
         let report = JSONValue.object([
             "schemaVersion": .number(Double(IntegrationResponseLimits.schemaVersion)),
-            "isHealthy": .bool(unavailable.isEmpty && !observations.isEmpty),
+            "isHealthy": .bool(!managed.isEmpty && unavailable.isEmpty && unobserved.isEmpty),
+            "managedTargets": .array(managed.map { JSONValue.string($0.rawValue) }),
+            "unobservedTargets": .array(unobserved.map { JSONValue.string($0.rawValue) }),
             "unavailableTargets": .array(unavailable.map { JSONValue.string($0.rawValue) }),
             "clients": .array(clients),
             "lastScannedAt": optionalString(lastScannedAt.map { iso8601($0) }),
@@ -256,12 +266,14 @@ enum ReadOnlyTools {
             // primitive in this address space for a caller to borrow.
             "isLiveScan": .bool(false),
             "note": .string(
-                observations.isEmpty
-                    ? "Agent Tooling has not run a setup check yet. Ask the person to open the app and run one."
-                    : "Reflects the last setup check run in Agent Tooling, not a live probe."
+                unobserved.isEmpty
+                    ? "Health covers managed commands at the last setup check. This tool starts no scan."
+                    : "Some managed apps have no saved check. Open Agent Tooling and run a setup check."
             ),
         ])
-        return ToolOutcome(payload: report, summary: "\(observations.count) observed clients, \(unavailable.count) unavailable.")
+        return ToolOutcome(
+            payload: report,
+            summary: "\(managed.count) managed clients, \(unavailable.count) unavailable, \(unobserved.count) unchecked.")
     }
 
     // MARK: - Receipts

@@ -1,9 +1,22 @@
+import AgentToolingCore
 import SwiftUI
 
 // Shared scales for layout, color, typography and motion. Views use tokens
 // instead of raw design values. Collection indices, logical limits, data,
 // debounce timing and 0/1 endpoints remain literals.
 // Fonts use explicit sizes to match the fixed row heights and column widths.
+
+// MARK: - Tool access
+
+enum AccessLayout {
+    static let navigator: CGFloat = 226
+    static let symbolColumn: CGFloat = 22
+    static let appRow: CGFloat = 38
+    static let recordRow: CGFloat = 34
+    static let control: CGFloat = 112
+    static let kind: CGFloat = 82
+    static let value: CGFloat = 155
+}
 
 // MARK: - Type
 
@@ -657,9 +670,8 @@ enum Proportion {
 /// table is measured at is its inner width (`CollectionColumns.width`): the
 /// card's, less the rows' own insets.
 enum CollectionColumn {
-    /// Four client brand marks and the gaps between them: the App and Managed
-    /// by columns.
-    static let clientMarks: CGFloat = Size.brandMark * 4 + Space.sm * 3 + Space.sm
+    /// Clients each need a mark and a gap in the App and Managed by columns.
+    static let clientMarks: CGFloat = (Size.brandMark + Space.sm) * CGFloat(ClientKind.allCases.count)
     /// A source label.
     static let source: CGFloat = 150
     /// A count or a single status glyph: a plugin's skills, a connection's
@@ -778,16 +790,14 @@ enum StageLayout {
         static let pageSubtitleGap: CGFloat = Space.sm
     }
 
-    /// The hero well: the recessed card the app tiles stand in. Four columns
-    /// of 180, 16 apart, centred in the 796 content column (14 in from each
-    /// side), tiles 20 under the well's top, so the tiles sit at x 136 / 332 /
-    /// 528 / 724, y 170, on every screen that draws them.
+    /// All stages use the same client centres. Whole, even column widths
+    /// keep the icons and keyboard shortcuts on the pixel grid.
     enum Well {
-        static let column: CGFloat = 180
-        static let columnGap: CGFloat = Space.xl
-        static let columnInset: CGFloat = (Grid.contentWidth - column * 4 - columnGap * 3) / 2
-        /// The widest a line under a tile runs before it truncates.
-        static let columnText: CGFloat = 162
+        private static let count = CGFloat(ClientKind.allCases.count)
+        static let columnGap: CGFloat = Space.md
+        static let column = ((Grid.contentWidth - Space.xl * 2 - columnGap * (count - 1)) / (count * 2)).rounded(.down) * 2
+        static let columnInset = (Grid.contentWidth - column * count - columnGap * (count - 1)) / 2
+        static let columnText = column - Space.xs
         static let tileTop: CGFloat = Space.xxl
         /// From a tile to its name.
         static let nameGap: CGFloat = Space.lg
@@ -822,7 +832,7 @@ enum StageLayout {
     }
 
     /// The poster Welcome and Before you start draw on the stage ground: the
-    /// mark over the four places, at the well's tile coordinates, so the next
+    /// mark over the supported apps, at the well's tile coordinates, so the next
     /// screen lights them where they sit.
     enum Poster {
         static let height: CGFloat = 214
@@ -914,6 +924,8 @@ enum StageLayout {
     enum Ask {
         static let explainerHeight: CGFloat = 132
         static let appsHeader: CGFloat = 32
+        static let appName: CGFloat = 116
+        static let row: CGFloat = 34
         static let rowIndent: CGFloat = 72
     }
 
@@ -948,7 +960,7 @@ enum StageLayout {
     /// Join (J01, V08): the apps strip and the progress rows.
     enum Join {
         static let about: CGFloat = 220
-        static let tileColumn: CGFloat = 132
+        static let tileColumn = (Grid.contentWidth - about - Space.xl * 3) / CGFloat(ClientKind.allCases.count)
         static let progressRow: CGFloat = 26
     }
 

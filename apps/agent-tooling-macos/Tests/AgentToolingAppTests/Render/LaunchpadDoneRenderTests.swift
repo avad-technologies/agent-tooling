@@ -69,7 +69,7 @@ struct LaunchpadDoneRenderTests {
         try expectDrawn(fixture.stage(flow), size: WindowSize.stage, appearance: .dark)
 
         let summary = try #require(Self.summary(flow))
-        #expect(summary.tiles.map(\.state) == [.read, .read, .absent, .absent])
+        #expect(summary.tiles.map(\.state) == [.read, .read, .absent, .absent, .absent, .absent])
     }
 
     /// The Checkup card reads "Checking…" while the audit Done runs, then its

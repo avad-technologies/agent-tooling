@@ -208,29 +208,28 @@ public struct UserScopeMCPRegistration: Equatable, Sendable {
 }
 
 extension TargetObservation {
-    /// The servers this app holds for the person, by name: each one this
-    /// app's last check found from somewhere other than a plugin that its own
+    /// The servers this app holds for the person, by name: each one its own
     /// configuration files register for the whole account, read from those
-    /// files as the audit reads them. A plugin's server of the same name, or
+    /// files as the audit reads them, unless this app's last check found the
+    /// name only in a plugin. A plugin's server of the same name, or
     /// one only a project's settings name (Claude Code's `projects` in
     /// `~/.claude.json`), is not among them.
     public func userScopeMCPRegistrations() -> [String: UserScopeMCPRegistration] {
         SetupAuditor.userScopeServers(configurationPaths: configurationPaths).filter { listsOutsidePlugins($0.key) }
     }
 
-    /// One of them, by name, or nil when this app holds none under it. The
-    /// files are read only when the last check found the server outside a
-    /// plugin.
+    /// One of them, by name, or nil when this app holds none under it.
     public func userScopeMCPRegistration(ofServer name: String) -> UserScopeMCPRegistration? {
         guard listsOutsidePlugins(name) else { return nil }
         return SetupAuditor.userScopeServers(configurationPaths: configurationPaths)[name]
     }
 
-    /// Whether the last check found the server `name` somewhere other than in
-    /// a plugin, whose sources are plugin identifiers (`name@marketplace`).
+    /// Whether the server `name` can be the person's own: anything but one the
+    /// last check found only in a plugin, whose sources are plugin identifiers
+    /// (`name@marketplace`). A name the check did not list, such as an entry it
+    /// could not read, counts, so an install never replaces it as if it were new.
     private func listsOutsidePlugins(_ name: String) -> Bool {
-        if let metadata = mcpMetadata[name] { return metadata.allSources.contains { !$0.contains("@") } }
-        return discoveredMCPServers.contains(name)
+        mcpMetadata[name]?.allSources.contains { !$0.contains("@") } ?? true
     }
 }
 
@@ -464,6 +463,8 @@ public struct SetupAuditor: Sendable {
             ]
         case .gemini: [homeURL.appending(path: ".gemini/skills", directoryHint: .isDirectory)]
         case .kiro: [homeURL.appending(path: ".kiro/skills", directoryHint: .isDirectory)]
+        case .grok: [homeURL.appending(path: ".grok/skills", directoryHint: .isDirectory)]
+        case .antigravity: [homeURL.appending(path: ".gemini/config/skills", directoryHint: .isDirectory)]
         }
     }
 
@@ -699,13 +700,27 @@ public struct SetupAuditor: Sendable {
     /// in `configuredCommands`.
     static func userScopeServers(configurationPaths: [String]) -> [String: UserScopeMCPRegistration] {
         var servers: [String: UserScopeMCPRegistration] = [:]
+        var policies: [LocalToolConfiguration] = []
         for path in configurationPaths {
-            guard
-                let text = try? BoundedFileAccess.readUTF8(
-                    at: URL(filePath: path), maximumBytes: BoundedFileAccess.maximumConfigurationBytes)
-            else { continue }
+            let file = URL(filePath: path)
+            let contents = try? BoundedFileAccess.readUTF8(at: file, maximumBytes: BoundedFileAccess.maximumConfigurationBytes)
+            if file.lastPathComponent == LocalToolConfiguration.geminiEnablementFile {
+                if contents != nil || FileManager.default.fileExists(atPath: file.path) {
+                    policies.append(.geminiSwitches(contents))
+                }
+                continue
+            }
+            guard let text = contents else { continue }
+            if path.hasSuffix("/.gemini/settings.json") {
+                policies.append(.read(text, file: file, source: "", client: .gemini))
+            } else if path.hasSuffix("/.grok/config.toml") {
+                policies.append(.read(text, file: file, source: "", client: .grok))
+            }
             let found = path.hasSuffix(".toml") ? tomlUserScopeServers(text) : jsonUserScopeServers(text)
             servers.merge(found) { current, _ in current }
+        }
+        for (id, entry) in servers where policies.contains(where: { !$0.permits(id) }) {
+            servers[id] = UserScopeMCPRegistration(command: entry.command, arguments: entry.arguments, isEnabled: false)
         }
         return servers
     }
@@ -721,7 +736,8 @@ public struct SetupAuditor: Sendable {
                 servers[name] = UserScopeMCPRegistration(
                     command: entry?["command"] as? String,
                     arguments: entry?["args"] == nil ? [] : entry?["args"] as? [String],
-                    isEnabled: entry?["enabled"] as? Bool ?? !(entry?["disabled"] as? Bool ?? false))
+                    isEnabled: (entry?["enabled"] == nil || LocalToolConfiguration.boolean(entry?["enabled"]) == true)
+                        && (entry?["disabled"] == nil || LocalToolConfiguration.boolean(entry?["disabled"]) == false))
             }
         }
         return servers
@@ -735,7 +751,8 @@ public struct SetupAuditor: Sendable {
         var unknownArguments = Set<String>()
         var switchedOff = Set<String>()
         var current: String?
-        for line in tomlStatements(text) {
+        var table: [String] = []
+        for line in TOMLTableScanner.statements(text) {
             if TOMLTableScanner.isArrayTableHeader(line) {
                 let header = line.trimmingCharacters(in: .whitespacesAndNewlines)
                 if let path = TOMLTableScanner.headerPath(String(header.dropFirst().dropLast())),
@@ -745,9 +762,11 @@ public struct SetupAuditor: Sendable {
                     if !names.contains(path[1]) { names.append(path[1]) }
                 }
                 current = nil
+                table = ["unknown"]
                 continue
             }
             if let path = TOMLTableScanner.headerPath(line) {
+                table = path
                 if path.count >= 3, ["mcp_servers", "mcp"].contains(path[0]), path[2] == "args" {
                     unknownArguments.insert(path[1])
                     if !names.contains(path[1]) { names.append(path[1]) }
@@ -756,9 +775,22 @@ public struct SetupAuditor: Sendable {
                 if let current, !names.contains(current) { names.append(current) }
                 continue
             }
-            guard let current, let equals = line.firstIndex(of: "=") else { continue }
+            guard let equals = line.firstIndex(of: "=") else { continue }
             let value = line[line.index(after: equals)...]
             guard let key = TOMLTableScanner.dottedKey(String(line[..<equals])) else { continue }
+            guard let current else {
+                // `docs = { command = "x" }` under `[mcp_servers]`, and the same
+                // with dotted keys, register a server without a table of its own.
+                // Record the name and leave how it starts unknown.
+                let path = table + key
+                if path.count >= 2, table.count < 2, ["mcp_servers", "mcp"].contains(path[0]),
+                    path.count > 2 || value.trimmingCharacters(in: .whitespaces).hasPrefix("{")
+                {
+                    unknownArguments.insert(path[1])
+                    if !names.contains(path[1]) { names.append(path[1]) }
+                }
+                continue
+            }
             if key.first == "args", key.count != 1 {
                 unknownArguments.insert(current)
                 continue
@@ -770,7 +802,7 @@ public struct SetupAuditor: Sendable {
                 if !hasArguments.insert(current).inserted { unknownArguments.insert(current) }
                 arguments[current] = tomlArguments(value)
                 if arguments[current] == nil { unknownArguments.insert(current) }
-            case "enabled" where value.trimmingCharacters(in: .whitespaces).hasPrefix("false"): switchedOff.insert(current)
+            case "enabled" where value.trimmingCharacters(in: .whitespaces) != "true": switchedOff.insert(current)
             default: break
             }
         }
@@ -785,75 +817,6 @@ public struct SetupAuditor: Sendable {
                 )
             },
             uniquingKeysWith: { first, _ in first })
-    }
-
-    /// Keeps multiline values together so their contents cannot become keys or
-    /// table headers. This only separates statements; unsupported values stay unknown.
-    private static func tomlStatements(_ text: String) -> [String] {
-        let characters = Array(text)
-        var statements: [String] = []
-        var content = ""
-        var quote: Character?
-        var multiline = false
-        var escaped = false
-        var comment = false
-        var depth = 0
-        var index = 0
-        while index < characters.count {
-            let character = characters[index]
-            if comment {
-                if character != "\n" {
-                    index += 1
-                    continue
-                }
-                comment = false
-            }
-            if let delimiter = quote {
-                content.append(character)
-                if escaped {
-                    escaped = false
-                } else if delimiter == "\"", character == "\\" {
-                    escaped = true
-                } else if character == delimiter {
-                    if multiline {
-                        var end = index
-                        while end < characters.count, characters[end] == delimiter { end += 1 }
-                        if end - index >= 3 {
-                            content += String(characters[(index + 1)..<end])
-                            index = end - 1
-                            quote = nil
-                            multiline = false
-                        }
-                    } else {
-                        quote = nil
-                    }
-                }
-            } else if character == "#" {
-                comment = true
-            } else if character == "\"" || character == "'" {
-                quote = character
-                multiline =
-                    index + 2 < characters.count
-                    && characters[index + 1] == character && characters[index + 2] == character
-                content.append(character)
-                if multiline {
-                    content.append(character)
-                    content.append(character)
-                    index += 2
-                }
-            } else {
-                content.append(character)
-                if character == "[" || character == "{" { depth += 1 }
-                if character == "]" || character == "}" { depth -= 1 }
-                if character == "\n", depth == 0 {
-                    statements.append(content.trimmingCharacters(in: .whitespacesAndNewlines))
-                    content = ""
-                }
-            }
-            index += 1
-        }
-        if !content.isEmpty { statements.append(content.trimmingCharacters(in: .whitespacesAndNewlines)) }
-        return statements
     }
 
     /// Reads the single-line string arrays written by the clients. Other TOML

@@ -1,3 +1,5 @@
+import AgentToolingCore
+import AgentToolingTestSupport
 import AppKit
 import Foundation
 import SwiftUI
@@ -10,6 +12,43 @@ import Testing
     .enabled(if: ProcessInfo.processInfo.environment["AGENT_TOOLING_DOCUMENTATION_OUTPUT"] != nil))
 @MainActor
 struct DocumentationScreenshotsTests {
+    /// A standalone access review needs neither an existing workspace nor a
+    /// system screen recording. Capture just the synthetic SwiftUI content.
+    @Test func captureAccess() async throws {
+        let output = try #require(ProcessInfo.processInfo.environment["AGENT_TOOLING_DOCUMENTATION_OUTPUT"])
+        let directory = URL(filePath: output, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let home = try FixtureHome("documentation-access")
+        defer { home.remove() }
+        let preferences = try ShellRenderFixture.preferences()
+        defer { preferences.remove() }
+        for client in ClientKind.allCases { try home.installTool(client) }
+        for name in ["T3 Code", "Claude Duet", "Grok Bot", "ChatGPT", "Antigravity"] {
+            try home.plant("Applications/\(name).app/Contents/Info.plist", "<plist><dict/></plist>")
+        }
+        let binary = "Applications/ChatGPT.app/Contents/Resources/Spot.app/Contents/MacOS/ChatGPT Dot"
+        try home.plant(binary, "#!/bin/sh\n")
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: home.appending(binary).path)
+        try home.plant(".t3/userdata/settings.json", #"{"disabledAgentMcpServers":["agent-tooling"]}"#)
+        try home.plant(".claude.json", #"{"mcpServers":{"agent-tooling":{"command":"sample"}}}"#)
+        try home.plant(".codex/config.toml", "[mcp_servers.agent-tooling]\ncommand = 'sample'\n[plugins.'sample@tools']\nenabled = true")
+        try home.plant(".gemini/config/mcp_config.json", #"{"mcpServers":{"preview":{"command":"example"}}}"#)
+        try home.plant(".gemini/settings.json", #"{"mcpServers":{"docs":{"httpUrl":"https://example.invalid/mcp"}}}"#)
+        try home.plant(".grok/config.toml", "[mcp_servers.search]\ncommand = 'sample'\nenabled = false")
+        let session = WorkspaceAccessSession()
+        session.changeScope(project: nil, grokSources: true)
+        await session.check(home: home.url)
+        let view = ZStack {
+            Color(nsColor: .windowBackgroundColor)
+            ToolAccessView(home: home.url, session: session)
+                .defaultAppStorage(preferences.defaults)
+        }
+        let size = SheetSize.editor
+        let bitmap = try rasterize(view, size: size, awayFromPointer: true)
+        let data = try #require(pngData(from: bitmap, pointSize: size))
+        try writeCleanPNG(data, to: directory.appending(path: "app-access.png"))
+    }
+
     @Test func captureHomeAndLibrary() async throws {
         let output = try #require(ProcessInfo.processInfo.environment["AGENT_TOOLING_DOCUMENTATION_OUTPUT"])
         let directory = URL(filePath: output, directoryHint: .isDirectory)
@@ -110,8 +149,12 @@ struct DocumentationScreenshotsTests {
         while capture.isRunning { try await Task.sleep(for: .milliseconds(50)) }
         try #require(capture.terminationStatus == 0, "Window capture requires Screen Recording access.")
 
-        // Remove metadata chunks while preserving the compressed pixels exactly.
-        let bytes = [UInt8](try Data(contentsOf: output))
+        try writeCleanPNG(Data(contentsOf: output), to: output)
+    }
+
+    /// Remove metadata chunks while preserving the compressed pixels exactly.
+    private func writeCleanPNG(_ data: Data, to output: URL) throws {
+        let bytes = [UInt8](data)
         try #require(bytes.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]))
         var clean = Data(bytes.prefix(8))
         var offset = 8

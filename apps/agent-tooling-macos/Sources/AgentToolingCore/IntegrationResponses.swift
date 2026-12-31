@@ -152,6 +152,8 @@ public enum IntegrationTextSanitizer {
         case .claude: "claude-code"
         case .gemini: "gemini"
         case .kiro: "kiro"
+        case .grok: "grok"
+        case .antigravity: "antigravity"
         }
     }
 
@@ -169,6 +171,8 @@ public enum IntegrationTextSanitizer {
             case "claude", "claude-code": targets.insert(.claude)
             case "gemini", "gemini-cli": targets.insert(.gemini)
             case "kiro", "kiro-cli": targets.insert(.kiro)
+            case "grok", "grok-build": targets.insert(.grok)
+            case "agy", "antigravity", "antigravity-cli": targets.insert(.antigravity)
             default: return nil
             }
         }

@@ -61,7 +61,7 @@ public enum NativePluginInstallRegister {
                 removeArguments: ["plugin", "remove", externalPluginID],
                 verifiedAgainstVersion: "0.153.4",
                 source: "codex plugin add --help; https://developers.openai.com/codex/concepts/customization")
-        case .gemini:
+        case .gemini, .grok, .antigravity:
             return nil
         case .kiro:
             // No supported Kiro plugin installation command.

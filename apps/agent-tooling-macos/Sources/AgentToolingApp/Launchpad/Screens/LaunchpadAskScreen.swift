@@ -195,23 +195,13 @@ private struct LaunchpadAskRow: View {
                 .frame(width: StageLayout.Ask.checkSlot)
             HStack(spacing: Space.lg) {
                 mark
-                if row.isQuiet {
-                    HStack(alignment: .firstTextBaseline, spacing: Space.md) {
-                        Text(row.client.rawValue)
-                            .font(AgentFont.bodyMedium)
-                            .foregroundStyle(.secondary)
-                        Text(row.status.words ?? "")
-                            .font(AgentFont.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                Text(row.client.rawValue)
+                    .font(AgentFont.bodyMedium)
+                    .foregroundStyle(row.isQuiet ? .secondary : .primary)
                     .lineLimit(1)
-                } else {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(row.client.rawValue)
-                            .font(AgentFont.bodyMedium)
-                            .lineLimit(1)
-                        detail
-                    }
+                    .frame(width: StageLayout.Ask.appName, alignment: .leading)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    detail
                 }
                 Spacer(minLength: 0)
             }
@@ -222,8 +212,8 @@ private struct LaunchpadAskRow: View {
             .accessibilityHidden(row.canTick)
         }
         .padding(.horizontal, Space.xl)
-        .padding(.vertical, Space.md)
-        .frame(minHeight: row.isQuiet ? Size.rowHeight : Size.rowHeightTall)
+        .padding(.vertical, Space.xs)
+        .frame(minHeight: StageLayout.Ask.row)
         .softHighlight(
             isFocused && row.canTick,
             inset: EdgeInsets(top: Space.xxs, leading: Space.sm, bottom: Space.xxs, trailing: Space.sm)

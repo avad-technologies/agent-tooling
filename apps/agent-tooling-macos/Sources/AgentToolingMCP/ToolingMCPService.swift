@@ -133,7 +133,7 @@ final class ToolingMCPService {
             ]),
             "instructions": .string(
                 """
-                Agent Tooling manages Agent Skills, MCP servers and plugins across Claude Code, Codex and Gemini CLI on this Mac.
+                Agent Tooling manages Agent Skills, MCP servers and plugins across Claude Code, Codex, Gemini CLI, Kiro CLI, Grok Build and Antigravity CLI on this Mac.
 
                 Read tools tell you what is installed and what has happened. Request tools queue one change for the person at this \
                 machine to review in the Agent Tooling app; they change nothing themselves and return a link to open.

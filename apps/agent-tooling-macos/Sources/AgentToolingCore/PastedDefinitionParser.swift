@@ -6,6 +6,8 @@ public enum PastedShape: String, Codable, Hashable, Sendable {
     case claudeCommand
     case codexCommand
     case geminiCommand
+    case grokCommand
+    case antigravityCommand
     case json
     case url
     case skillMarkdown
@@ -15,6 +17,8 @@ public enum PastedShape: String, Codable, Hashable, Sendable {
         case .claudeCommand: "Claude Code command"
         case .codexCommand: "Codex command"
         case .geminiCommand: "Gemini CLI command"
+        case .grokCommand: "Grok Build command"
+        case .antigravityCommand: "Antigravity CLI command"
         case .json: "MCP JSON"
         case .url: "Server URL"
         case .skillMarkdown: "SKILL.md"
@@ -115,7 +119,7 @@ enum PasteImportError: LocalizedError, Equatable, Sendable {
         case .unreadableCommand(let reason):
             "The command could not be read: \(reason)"
         case .unsupportedExecutable(let value):
-            "Only claude, codex, and gemini mcp add commands can be imported. This command starts with \(value)."
+            "Use a claude, codex, gemini, grok or agy mcp add command. This command starts with \(value)."
         case .notAnAddCommand(let value):
             "Only mcp add commands can be imported. This command reads \(value)."
         case .unknownFlag(let flag):
@@ -201,6 +205,12 @@ public enum PastedDefinitionParser {
         case "gemini":
             client = .gemini
             shape = .geminiCommand
+        case "grok":
+            client = .grok
+            shape = .grokCommand
+        case "agy", "antigravity":
+            client = .antigravity
+            shape = .antigravityCommand
         default:
             throw PasteImportError.unsupportedExecutable(executable)
         }
@@ -222,9 +232,7 @@ public enum PastedDefinitionParser {
             guard parsed.positionals.count > 1 else { throw PasteImportError.missingDestination }
             var server = try draft(named: rawName, from: try jsonObject(parsed.positionals[1]))
             server.draft.scope = parsed.scope
-            server.draft.addToClaude = client == .claude
-            server.draft.addToCodex = client == .codex
-            server.draft.addToGemini = client == .gemini
+            server.draft.selectedTargets = [client]
             server.notes = notes + parsed.notes + server.notes
             // Names can arrive twice here: from the flags of the command and
             // from the JSON it carries.
@@ -242,7 +250,9 @@ public enum PastedDefinitionParser {
             endpoint = url
         } else if !parsed.separatedCommand.isEmpty {
             transport = parsed.transport ?? .stdio
-            endpoint = shellQuoted(parsed.separatedCommand)
+            // Gemini puts the executable before the separator. Other
+            // clients normally put the entire server command after it.
+            endpoint = shellQuoted(Array(parsed.positionals.dropFirst()) + parsed.separatedCommand)
         } else if parsed.positionals.count > 1 {
             let remainder = Array(parsed.positionals.dropFirst())
             if let candidate = remainder.first, remainder.count == 1, isWebURL(candidate) {
@@ -263,9 +273,7 @@ public enum PastedDefinitionParser {
         draft.transport = transport
         draft.scope = parsed.scope
         draft.authentication = suggestedAuthentication(transport: transport, secretNames: parsed.secretNames)
-        draft.addToClaude = client == .claude
-        draft.addToCodex = client == .codex
-        draft.addToGemini = client == .gemini
+        draft.selectedTargets = [client]
         try validateDestination(&draft)
         appendScopeNoteIfNeeded(draft, notes: &notes)
         return PastedMCPImport(
@@ -307,7 +315,7 @@ public enum PastedDefinitionParser {
             let (flag, inlineValue) = splitInlineValue(token)
             let value: String
             switch flag {
-            case "--transport", "-t", "--scope", "-s", "--url", "--env", "-e", "--header", "-H":
+            case "--transport", "--type", "-t", "--scope", "-s", "--url", "--env", "-e", "--header", "-H":
                 if let inlineValue {
                     value = inlineValue
                 } else {
@@ -319,7 +327,7 @@ public enum PastedDefinitionParser {
                 throw PasteImportError.unknownFlag(flag)
             }
             switch flag {
-            case "--transport", "-t":
+            case "--transport", "--type", "-t":
                 parsed.transport = try readTransport(value, notes: &parsed.notes)
             case "--scope", "-s":
                 parsed.scope = try readScope(value, notes: &parsed.notes)
@@ -431,7 +439,8 @@ public enum PastedDefinitionParser {
             guard named.count == servers.count else {
                 throw PasteImportError.invalidJSON("Every entry under mcpServers must be an object.")
             }
-        } else if root["command"] != nil || root["url"] != nil || root["type"] != nil {
+        } else if root["command"] != nil || root["url"] != nil || root["httpUrl"] != nil || root["serverUrl"] != nil || root["type"] != nil
+        {
             named = [((root["name"] as? String) ?? "", root)]
         } else if root.count == 1, let key = root.keys.first, let value = root[key] as? [String: Any] {
             named = [(key, value)]
@@ -476,7 +485,11 @@ public enum PastedDefinitionParser {
         let transport: MCPTransport
         let endpoint: String
         var suggestion: String?
-        if let url = body["url"] as? String {
+        let addressFields = ["url", "httpUrl", "serverUrl"].filter { body[$0] != nil }
+        guard addressFields.count <= 1, addressFields.isEmpty || body["command"] == nil else {
+            throw PasteImportError.invalidJSON("Choose a single command or server URL.")
+        }
+        if let field = addressFields.first, let url = body[field] as? String {
             transport = .http
             endpoint = url
             suggestion = suggestedName(fromURL: url)
@@ -495,7 +508,9 @@ public enum PastedDefinitionParser {
             throw PasteImportError.invalidJSON("It declares neither a command nor a url.")
         }
 
-        let ignored = Set(body.keys).subtracting(["type", "transport", "url", "command", "args", "env", "headers", "name"])
+        let ignored = Set(body.keys).subtracting([
+            "type", "transport", "url", "httpUrl", "serverUrl", "command", "args", "env", "headers", "name",
+        ])
         if !ignored.isEmpty {
             notes.append("Ignored fields: \(ignored.sorted().joined(separator: ", ")).")
         }

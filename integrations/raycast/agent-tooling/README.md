@@ -15,11 +15,16 @@ is disabled until the extension's signing identity is configured at build time.
 | Search Agent Tooling    | Search skills, MCP servers, and plugins; open a result in the app. |
 | Create Skill Draft      | Ask Codex or Claude Code to draft a skill for review.              |
 | Check Setup             | Run the read-only client health check.                             |
+| Review Tool Access      | Open Apps → Access without running a scan or granting access.      |
 | Review Tooling Insights | Open Insights in the app.                                          |
 | Review Sync             | Open the app's sync review.                                        |
 | Open Agent Tooling      | Open or focus the app.                                             |
 
-Assign hotkeys in Raycast Settings after importing the extension.
+Assign hotkeys in Raycast Settings after importing the extension. **Review
+Tool Access** opens the review from Welcome before library setup. This command and
+targeting Grok Build or Antigravity CLI require the current
+source build of Agent Tooling. A draft can target any of the six coding apps.
+The installed Claude Code and Codex clients remain the available writers.
 
 ## Development
 
@@ -28,8 +33,12 @@ Requires Raycast on macOS and Node.js 22.22.2 or later.
 ```sh
 npm ci
 npm run verify-source
-npm run dev
 ```
+
+Both `npm run build` and `npm run verify-source` write to `./dist`. The
+Raycast CLI’s `-e dist` selects a build environment. The explicit output
+path keeps validation out of the installed extension directory. Use
+`npm run dev` when you intend to load a development extension into Raycast.
 
 For a local app build, enable **Allow Development Helper** in the extension's
 preferences and select `Agent Tooling.app/Contents/Helpers/agent-tooling`.

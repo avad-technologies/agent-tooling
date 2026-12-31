@@ -32,7 +32,7 @@ struct LaunchpadHelperRenderTests {
         }
     }
 
-    /// The poster's four places are plates at x 104 / 300 / 496 / 692, y 170,
+    /// The poster's places are plates at y 170,
     /// 64 square: where Your apps lights its tiles, so the next screen lights
     /// them where they wait.
     @Test(arguments: [RenderAppearance.light, .dark])
@@ -44,7 +44,7 @@ struct LaunchpadHelperRenderTests {
         let top = StageLayout.Grid.contentTop + StageLayout.Poster.placesTop
         #expect(top == 170)
 
-        for centre in [136, 332, 528, 724] as [CGFloat] {
+        for centre in [110, 238, 366, 494, 622, 750] as [CGFloat] {
             let left = centre - Size.stageTile / 2
             let right = centre + Size.stageTile / 2
             let middle = top + Size.stageTile / 2

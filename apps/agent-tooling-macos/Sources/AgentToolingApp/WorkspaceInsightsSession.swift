@@ -269,7 +269,9 @@ final class WorkspaceInsightsSession {
             return
         }
         guard !Task.isCancelled else { return }
-        let options = InsightScanOptions(clients: Set(managedClients))
+        // Managing settings doesn't opt a new client into conversation history.
+        let history = Set(managedClients).intersection(AssistantRunLimits.historyClients)
+        let options = InsightScanOptions(clients: history)
         let work: @MainActor () async -> Void
         if consent.dailyDeepDive, isDeepDiveStale, let client = Self.deepDiveClient(managed: managedClients) {
             work = {
@@ -278,7 +280,7 @@ final class WorkspaceInsightsSession {
                     divesIf: { (current?() ?? consent).dailyDeepDive })
                 await self.waitForDeepDive()
             }
-        } else if consent.localInsights, isReportStale, !options.clients.isDisjoint(with: AssistantRunLimits.historyClients) {
+        } else if consent.localInsights, isReportStale, !history.isEmpty {
             work = { await self.run(options: options, deepDiveWith: nil, scheduled: true) }
         } else {
             return
@@ -438,9 +440,11 @@ final class WorkspaceInsightsSession {
     /// unread or none of `clients` has history to read.
     func digestsForReview(clients: Set<ClientKind>) async -> [ConversationDigest] {
         guard let state = library.state else { return [] }
-        guard !clients.isDisjoint(with: AssistantRunLimits.historyClients) else { return [] }
+        let history = clients.intersection(AssistantRunLimits.historyClients)
+        guard !history.isEmpty else { return [] }
         let skills = ToolCopyIdentity.collapsingCopies(VersionedInventoryProjection.inventory(state.library).skills)
-        return await services.scanWithDigests(options: InsightScanOptions(clients: clients), skills: skills, homeURL: homeRoot).digests
+        let scan = await services.scanWithDigests(options: InsightScanOptions(clients: history), skills: skills, homeURL: homeRoot)
+        return scan.digests.filter { history.contains($0.client) }
     }
 
     private func keep(_ report: InsightsReport) {

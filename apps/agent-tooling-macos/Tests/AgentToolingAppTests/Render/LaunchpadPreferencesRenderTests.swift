@@ -188,6 +188,10 @@ struct LaunchpadPreferencesRenderTests {
         RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         host.layoutSubtreeIfNeeded()
         #expect(fade.window === window)
+        window.contentView = nil
+        #expect(fade.window == nil)
+        window.contentView = host
+        #expect(fade.window === window)
     }
 
     // MARK: Settings › General and the notice

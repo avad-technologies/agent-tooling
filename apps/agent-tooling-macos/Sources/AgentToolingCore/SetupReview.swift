@@ -124,6 +124,9 @@ enum SetupReviewCommandShapes {
     static let withheldFolders = [
         ".claude/projects", ".codex/sessions", ".kiro/sessions", ".kiro/session-index", ".codex/archived_sessions",
         ".codex/attachments", ".codex/dictation-history", ".claude/sessions", ".claude/file-history", ".claude/paste-cache",
+        // Google keeps sessions and generated artifacts beside its tooling.
+        // Supporting skill placement must not grant assistant reviews access.
+        ".gemini/history", ".gemini/tmp", ".gemini/antigravity", ".gemini/antigravity-cli", ".gemini/config/projects",
     ]
 
     /// The conversation stores kept as single files, withheld the same way:
@@ -159,6 +162,7 @@ enum SetupReviewCommandShapes {
     static let secretFiles = [
         ".codex/auth.json", ".codex/.credentials.json", ".claude/.credentials.json", ".gemini/oauth_creds.json",
         ".gemini/google_accounts.json", ".gemini/mcp-oauth-tokens", ".gemini/.env", ".codex/logs_", ".kiro/.cli_bash_history",
+        ".gemini/projects.json", ".gemini/config/config.json", ".gemini/config/mcp_config.json",
     ]
 
     /// Files that hold a secret wherever they sit inside a readable folder, a
@@ -262,7 +266,7 @@ enum SetupReviewCommandShapes {
     static let actionKinds = [
         "take_finding_action", "set_setting", "install_plugin", "disable_mcp_server", "read_only",
     ]
-    static let clients = ["claude", "codex", "kiro", "gemini"]
+    static let clients = ["claude", "codex", "kiro", "gemini", "grok", "antigravity"]
 
     static var responseSchema: [String: Any] {
         [
@@ -524,6 +528,8 @@ public struct SetupReviewService: Sendable {
             case "claude": .claude
             case "codex": .codex
             case "kiro": .kiro
+            case "grok": .grok
+            case "antigravity": .antigravity
             case "gemini": .gemini
             default: nil
             }

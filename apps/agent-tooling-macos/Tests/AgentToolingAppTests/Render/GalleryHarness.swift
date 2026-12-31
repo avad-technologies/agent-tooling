@@ -72,7 +72,7 @@ final class GalleryIndex: @unchecked Sendable {
         "Home", "Discover",
         "Library · Skills", "Library · Plugins", "Library · Connections", "Library · Presets",
         "Insights",
-        "Apps · Clients", "Apps · Accounts", "Apps · Checkup", "Apps · App settings", "Apps · Health",
+        "Apps · Clients", "Apps · Access", "Apps · Accounts", "Apps · Checkup", "Apps · App settings", "Apps · Health",
         "Projects",
         "Activity", "History",
         "Settings", "Sync",
@@ -461,7 +461,7 @@ private func writeGalleryPNG(
 /// back at the display's backing scale (2× on this Mac), which quadruples the
 /// bytes for no extra legibility in a reference image; the gallery runs on a
 /// volume with little room to spare, so it is written at point resolution.
-private func pngData(from bitmap: NSBitmapImageRep, pointSize: CGSize) -> Data? {
+func pngData(from bitmap: NSBitmapImageRep, pointSize: CGSize) -> Data? {
     let width = Int(pointSize.width.rounded())
     let height = Int(pointSize.height.rounded())
     guard width > 0, height > 0,

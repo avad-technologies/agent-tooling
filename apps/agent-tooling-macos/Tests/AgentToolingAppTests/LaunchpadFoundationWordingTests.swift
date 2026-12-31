@@ -70,7 +70,9 @@ struct LaunchpadFoundationWordingTests {
 
     @Test func theStageKitsSpokenLabels() {
         #expect(LaunchpadCopy.Kit.markLabel == "Agent Tooling")
-        #expect(LaunchpadCopy.Kit.placesLabel == "Places for Codex, Claude Code, Gemini CLI and Kiro CLI, not looked for yet")
+        #expect(
+            LaunchpadCopy.Kit.placesLabel
+                == "Supports Codex, Claude Code, Gemini CLI, Kiro CLI, Grok Build and Antigravity CLI. Installation has not been checked.")
         #expect(LaunchpadCopy.Kit.readsLabel == "Reads")
         #expect(LaunchpadCopy.Kit.runsLabel == "Runs")
     }

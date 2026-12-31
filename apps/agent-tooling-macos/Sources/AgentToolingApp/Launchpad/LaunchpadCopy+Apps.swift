@@ -7,13 +7,13 @@ extension LaunchpadCopy.Apps {
     static let eyebrow = "Your coding agents"
     static let title = "Choose the apps this Mac manages"
     static let subtitle =
-        "Codex, Claude Code, Gemini CLI and Kiro CLI are the coding agents Agent Tooling works with. Here they are your apps, under Apps in the sidebar."
-    /// V01: nothing from any of the four apps was found.
+        "Select the coding apps to scan on this Mac. You can review companion apps and permissions later in Apps › Access."
+    /// V01: nothing from any of the apps was found.
     static let emptyTitle = "No apps found on this Mac yet"
     /// V01's bridge line. On an empty Mac "Here they are your apps" would
     /// promise apps that are not there; it still teaches the word.
     static let emptySubtitle =
-        "Codex, Claude Code, Gemini CLI and Kiro CLI are the coding agents Agent Tooling works with. Once one is installed, it is one of your apps, under Apps in the sidebar."
+        "You can start with an empty library. Install a coding app and check again, or review companion apps in Apps › Access."
 
     // The lines under a tile.
 
@@ -21,7 +21,7 @@ extension LaunchpadCopy.Apps {
     static let notFound = "Not found"
     /// Under an app that was not found: opens the folders the locator
     /// checked.
-    static let whereLooked = "Where Agent Tooling looked…"
+    static let whereLooked = "Checked folders…"
     static let whereLookedTitle = "Where Agent Tooling looked"
     static func nothingFound(_ app: String) -> String {
         "Nothing from \(app) was found on this Mac."
@@ -29,6 +29,8 @@ extension LaunchpadCopy.Apps {
 
     /// A vendor's install page. It leaves Agent Tooling, so it is drawn with
     /// `arrow.up.right` after the words.
+    static let installGuide = "Install guide"
+
     static func howToInstall(_ app: String) -> String {
         "How to install \(app)"
     }

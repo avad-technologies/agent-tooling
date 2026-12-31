@@ -22,15 +22,18 @@ struct LaunchpadDoneSummaryTests {
 
         #expect(
             summary.tiles.map { "\($0.client.rawValue) \($0.line)" } == [
-                "Codex 0.164.0", "Claude Code 2.1.304", "Gemini CLI 0.38.2", "Kiro CLI Not found",
+                "Codex 0.164.0", "Claude Code 2.1.304", "Gemini CLI 0.38.2", "Kiro CLI Not found", "Grok Build Not found",
+                "Antigravity CLI Not found",
             ])
-        #expect(summary.tiles.map(\.state) == [.read, .read, .read, .absent])
-        #expect(summary.tilesLabel == "Apps: Codex, Claude Code and Gemini CLI looked after; Kiro CLI not found")
+        #expect(summary.tiles.map(\.state) == [.read, .read, .read, .absent, .absent, .absent])
+        #expect(
+            summary.tilesLabel == "Apps: Codex, Claude Code and Gemini CLI looked after; Kiro CLI, Grok Build and Antigravity CLI not found"
+        )
         #expect(summary.title == "Set up, with 2 things left")
         #expect(summary.subtitle == "Juniper · Saturday, October 17 · Run setup again from Settings › General.")
         #expect(
             summary.happened.map { plain($0.text) } == [
-                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · Kiro CLI not found",
+                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · 3 not found",
                 "13 tools in your library (9 entries) · 2 are now yours: Release Notes, Frontend Design",
                 "4 changes installed in 2 apps · 1 left alone (Frontend Design in Codex)",
                 "Agent Tooling connected to Codex and Claude Code",
@@ -101,12 +104,12 @@ struct LaunchpadDoneSummaryTests {
     @Test func cedarsJoinReadsAsItsNote() {
         let summary = LaunchpadDoneSummary(Fixture.cedarInputs())
 
-        #expect(summary.tiles.map(\.state) == [.read, .read, .absent, .absent])
+        #expect(summary.tiles.map(\.state) == [.read, .read, .absent, .absent, .absent, .absent])
         #expect(summary.title == "Set up, with 2 things left")
         #expect(summary.subtitle.hasPrefix("Cedar · Saturday, October 17"))
         #expect(
             summary.happened.map { plain($0.text) } == [
-                "2 apps looked after: Codex 0.164.0, Claude Code 2.1.304 · Gemini CLI and Kiro CLI not found",
+                "2 apps looked after: Codex 0.164.0, Claude Code 2.1.304 · 4 not found",
                 "14 tools in your library (Db Migrations was found here)",
                 "5 changes installed in 2 apps",
                 "Synced just now with https://github.com/you/agent-tooling-workspace.git",
@@ -131,7 +134,7 @@ struct LaunchpadDoneSummaryTests {
         #expect(summary.title == "All set")
         #expect(
             summary.happened.map { plain($0.text) } == [
-                "0 apps looked after · Codex, Claude Code, Gemini CLI and Kiro CLI not found",
+                "0 apps looked after · 6 not found",
                 "0 tools in your library (0 entries)",
                 "Nothing is put in apps: this Mac manages none yet.",
                 "Agent Tooling is not connected: this Mac manages no app yet.",
@@ -152,7 +155,7 @@ struct LaunchpadDoneSummaryTests {
         #expect(summary.title == "Set up, with 2 things left")
         #expect(
             summary.happened.map { plain($0.text) }.prefix(3) == [
-                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · Kiro CLI not found",
+                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · 3 not found",
                 "12 tools in your library (8 entries)",
                 "3 changes installed in 3 apps",
             ])
@@ -466,7 +469,7 @@ struct LaunchpadDoneSummaryTests {
         #expect(summary.subtitle == "Juniper · Saturday, October 17 · Run setup again from Settings › General.")
         #expect(
             summary.happened.map { plain($0.text) } == [
-                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · Kiro CLI not found",
+                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · 3 not found",
                 "12 tools in your library (9 entries) · 2 are now yours: Release Notes, Frontend Design",
                 "4 changes installed in 2 apps · 1 left alone (Frontend Design in Codex)",
                 "Agent Tooling connected to Codex and Claude Code",
@@ -522,7 +525,7 @@ struct LaunchpadDoneSummaryTests {
         // are taken from the re-check, which writes no receipt).
         #expect(
             summary.happened.map { plain($0.text) } == [
-                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · Kiro CLI not found",
+                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · 3 not found",
                 "12 tools in your library (9 entries) · 2 are now yours: Frontend Design, Release Notes",
                 "1 change installed in 1 app",
                 "Agent Tooling connected to Codex and Claude Code",
@@ -596,7 +599,7 @@ struct LaunchpadDoneSummaryTests {
         #expect(pending > 0)
         #expect(summary.leftForLater.first?.item == .putToolsInApps)
         #expect(summary.leftForLater.first?.detail == LaunchpadCopy.Done.waitForReview(pending))
-        #expect(summary.tiles.map(\.state) == [.read, .read, .absent, .absent])
+        #expect(summary.tiles.map(\.state) == [.read, .read, .absent, .absent, .absent, .absent])
         #expect(summary.subtitle.hasPrefix("Cedar · "))
         // The skills that came across from Juniper were never made yours
         // here.

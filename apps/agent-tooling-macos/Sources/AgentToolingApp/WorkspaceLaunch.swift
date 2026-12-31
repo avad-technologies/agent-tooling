@@ -55,6 +55,9 @@ struct WorkspaceLaunch {
         /// clients, the choices every Mac shares about them, and the reviewed
         /// plan that makes this Mac follow them. Reads nothing until asked.
         let accounts: WorkspaceAccountsSession
+        /// Only an explicit access check reads local settings. Switching tabs
+        /// preserves the result without adding it to a shared workspace.
+        let access: WorkspaceAccessSession
         /// How far this Mac's setup has got: the record beside the store that
         /// the setup stage writes and Home's Finish setting up card reads. A
         /// workspace made before the stage existed has none.
@@ -432,7 +435,7 @@ struct WorkspaceLaunch {
             setup: WorkspaceSetupSession(
                 service: service, library: library, device: device, insights: insights, store: store,
                 homeRoot: homeRoot, services: setupServices(container), accounts: accounts),
-            accounts: accounts,
+            accounts: accounts, access: WorkspaceAccessSession(),
             setupProgress: setupProgress,
             presets: presets,
             presetsUnavailableReason: presetsUnavailableReason,

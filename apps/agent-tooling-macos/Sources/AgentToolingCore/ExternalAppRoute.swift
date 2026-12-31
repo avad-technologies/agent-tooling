@@ -61,6 +61,7 @@ public enum ExternalAppSection: String, CaseIterable, Sendable {
     case sync
     case activity
     case accounts
+    case access
     case settings
     case checkup
 }

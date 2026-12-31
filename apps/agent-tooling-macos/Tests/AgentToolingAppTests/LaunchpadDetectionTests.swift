@@ -23,7 +23,7 @@ struct LaunchpadDetectionTests {
         detection.lookAgain()
 
         #expect(detection.found == [.codex, .claude, .gemini])
-        #expect(detection.notFound == [.kiro])
+        #expect(detection.notFound == [.kiro, .grok, .antigravity])
         #expect(!detection.isEmptyMac)
         #expect(detection.chosen == [.codex, .claude, .gemini])
         #expect(detection.app(.claude).executable == fixture.world.tools[.claude])
@@ -54,7 +54,7 @@ struct LaunchpadDetectionTests {
     /// ⌘L: the login shell knows a folder the locator does not check. The
     /// folder is held, handed to the process's lookups through the injected
     /// closure (never the process-wide list itself), carried in the seed,
-    /// and the tool lights. Only the missing app's shell lookup ran.
+    /// and the tool lights. Only the missing apps were probed.
     @Test func theLoginShellsFolderIsHeldAndRegisteredThroughTheEnvironment() async throws {
         let fixture = try await LaunchpadFixture()
         defer { fixture.remove() }
@@ -71,10 +71,13 @@ struct LaunchpadDetectionTests {
         environment.locate = { client, _ in world.locate(client) ?? registered.locate(client) }
 
         let detection = LaunchpadDetection(environment: environment)
-        #expect(detection.notFound == [.kiro])
+        #expect(detection.notFound == [.kiro, .grok, .antigravity])
         await detection.lookAgainWithLoginShell()
 
-        #expect(await runner.launches.map(\.display) == ["zsh -l -c command -v kiro-cli"])
+        #expect(
+            await runner.launches.map(\.display) == [
+                "zsh -l -c command -v kiro-cli", "zsh -l -c command -v grok", "zsh -l -c command -v agy",
+            ])
         #expect(registered.calls == [[folder]])
         #expect(detection.toolDirectories == [folder])
         #expect(detection.app(.kiro).executable == tool)
@@ -120,7 +123,7 @@ struct LaunchpadDetectionTests {
 
         #expect(registered.calls.isEmpty)
         #expect(detection.toolDirectories.isEmpty)
-        #expect(detection.loginShellMessage == "Your login shell does not know Kiro CLI either.")
+        #expect(detection.loginShellMessage == "Your login shell does not know Kiro CLI, Grok Build and Antigravity CLI either.")
         #expect(detection.found == [.codex, .claude, .gemini])
     }
 
@@ -128,7 +131,9 @@ struct LaunchpadDetectionTests {
     @Test func withEveryAppFoundTheLoginShellIsNotAsked() async throws {
         let fixture = try await LaunchpadFixture()
         defer { fixture.remove() }
-        try fixture.world.home.installTool(.kiro, in: ".npm-global/bin")
+        for client in [ClientKind.kiro, .grok, .antigravity] {
+            try fixture.world.home.installTool(client, in: ".npm-global/bin")
+        }
         let runners = RunnerLog()
         var environment = fixture.environment
         environment.makeRunner = { _ in runners.made() }
@@ -179,7 +184,7 @@ struct LaunchpadDetectionTests {
         #expect(title() == "Manage 3 apps")
         detection.toggle(.kiro)
         #expect(title() == "Manage 4 apps")
-        for client in ClientKind.allCases { detection.toggle(client) }
+        for client in detection.chosen { detection.toggle(client) }
         #expect(title() == "Continue without apps")
         detection.toggle(.claude)
         #expect(title() == "Manage 1 app")
@@ -301,6 +306,7 @@ struct LaunchpadDetectionTests {
             pages == [
                 "https://learn.chatgpt.com/docs/codex/cli", "https://code.claude.com/docs/en/setup",
                 "https://geminicli.com/docs/get-started/installation/", "https://kiro.dev/docs/cli/",
+                "https://docs.grok.com/build/agents-window/help/getting-started/install", "https://antigravity.google/cli",
             ])
     }
 

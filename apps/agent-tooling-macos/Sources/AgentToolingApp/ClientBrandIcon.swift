@@ -13,12 +13,14 @@ struct ClientBrandIcon: View {
             .accessibilityHidden(true)
     }
 
-    static func symbol(for client: ClientKind) -> String {
+    nonisolated static func symbol(for client: ClientKind) -> String {
         switch client {
         case .codex: "chevron.left.forwardslash.chevron.right"
         case .claude: "text.bubble"
         case .gemini: "sparkles"
         case .kiro: "terminal"
+        case .grok: "cube"
+        case .antigravity: "triangle"
         }
     }
 }

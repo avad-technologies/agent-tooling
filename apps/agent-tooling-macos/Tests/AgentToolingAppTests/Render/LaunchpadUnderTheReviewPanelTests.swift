@@ -84,9 +84,9 @@ struct LaunchpadUnderTheReviewPanelTests {
     /// Inside the explainer card.
     private static let askExplainer: ClosedRange<CGFloat> = 160...250
     /// Inside the apps card, its header row's hairline included.
-    private static let askApps: ClosedRange<CGFloat> = 312...470
+    private static let askApps: ClosedRange<CGFloat> = 312...504
     /// The fine print under the apps card, over the ground.
-    private static let askCaption: ClosedRange<CGFloat> = 500...570
+    private static let askCaption: ClosedRange<CGFloat> = 532...570
     /// J02's well, where the two Macs and the library between them are.
     private static let joinedWell: ClosedRange<CGFloat> = 112...170
     /// "You joined as Cedar" and the lines under it, over the ground.

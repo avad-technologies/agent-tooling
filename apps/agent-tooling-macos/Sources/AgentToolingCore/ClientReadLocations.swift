@@ -17,9 +17,9 @@ struct ClientReadLocations: Sendable, Hashable {
 
     /// Asks a tool for its version.
     static let versionArguments = ["--version"]
-    /// Asks Claude Code or Codex for the plugins it installed.
+    /// Asks the client for installed plugins.
     static let pluginListArguments = ["plugin", "list", "--json"]
-    /// Asks Codex for the connections it was configured with.
+    /// Asks the client for configured connections.
     static let mcpListArguments = ["mcp", "list", "--json"]
 
     /// Whether the scan runs the tool with `arguments`. A command the

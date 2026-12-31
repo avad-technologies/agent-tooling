@@ -587,7 +587,9 @@ final class WorkspaceSetupSession {
     /// Sets one documented key in the client's user-level settings file. The
     /// value is parsed, never run; the file is backed up first.
     private func setSetting(client: ClientKind, key: String, value: String) async throws -> String {
-        let file = ClientConfigurationFile.settings(for: client)
+        guard let file = ClientConfigurationFile.settings(for: client) else {
+            throw SetupApplyError.unsupported("Change this setting in \(client.rawValue) and check again.")
+        }
         let edit = ClientConfigurationEdit(file: file, keyPath: key.split(separator: ".").map(String.init), value: .parsing(value))
         guard edit.isSafe else { throw SetupApplyError.unsupported("\(key) is not a key this app will write.") }
         return try await runEdits([edit], title: "Set \(key) in \(client.rawValue)", client: client)
@@ -620,8 +622,8 @@ final class WorkspaceSetupSession {
             edits = projects.map {
                 .init(file: .claudeGlobal, keyPath: ["projects", $0, "disabledMcpServers"], value: .appendToList(name))
             }
-        case .gemini:
-            throw SetupApplyError.unsupported("Gemini CLI has no switch for one server that this app knows how to write.")
+        case .gemini, .grok, .antigravity:
+            throw SetupApplyError.unsupported("Turn off this server in \(client.rawValue) and check again.")
         }
         let note = client == .claude ? " in \(edits.count) project\(edits.count == 1 ? "" : "s")" : ""
         _ = try await runEdits(edits, title: "Turn \(name) off in \(client.rawValue)", client: client)

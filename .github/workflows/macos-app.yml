@@ -178,7 +178,7 @@ jobs:
             | "$cli" request create-skill \
                 --provider codex \
                 --scope global \
-                --targets codex \
+                --targets codex,claude-code,gemini,kiro-cli,grok,antigravity \
                 --instruction-stdin \
                 --workspace "$workspace" \
                 --json \
@@ -206,7 +206,7 @@ jobs:
       - name: Build release app
         env:
           AGENT_TOOLING_CONFIGURATION: release
-          AGENT_TOOLING_VERSION: 0.1.0
+          AGENT_TOOLING_VERSION: 0.2.0
           AGENT_TOOLING_BUILD_NUMBER: ${{ github.run_number }}
         run: ./scripts/package-app.sh "$RUNNER_TEMP/Agent Tooling.app"
 
@@ -218,6 +218,7 @@ jobs:
           test -x "$helper"
           file "$helper"
           codesign --verify --strict --verbose=2 "$helper"
+          python3 scripts/verify-access.py "$helper"
           # Setup registers this path with the agents, which then launch the
           # server on their own, so it must be signed and start by itself.
           mcp_helper="$RUNNER_TEMP/Agent Tooling.app/Contents/Helpers/agent-tooling-mcp"

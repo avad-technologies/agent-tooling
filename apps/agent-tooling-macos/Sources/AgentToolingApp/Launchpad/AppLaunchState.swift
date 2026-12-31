@@ -222,6 +222,9 @@ final class AppLaunchState {
         phase = decision.phase
         pendingEntry = decision.entry
         makeLaunchFlowIfReady()
+        if context.request == nil, context.section == .access, flow?.step == .welcome {
+            flow?.reviewingAccess = true
+        }
         startOpeningIfNeeded()
     }
 
@@ -554,10 +557,14 @@ final class AppLaunchState {
         isStageKey = isKey
     }
 
-    /// A link that arrived while setup owns the app: it waits in the queue
-    /// for the shell, and the stage comes forward.
+    /// Welcome can show Access without a library. Keep other queued reviews
+    /// intact, and never start a check or interrupt a later setup step.
     func queueLinkDuringSetup(_ url: URL) {
-        _ = navigation.open(url: url)
+        if ExternalAppRoute(url: url) == .section(.access), let flow, flow.step == .welcome, !flow.isConfirmingLeave {
+            flow.reviewingAccess = true
+        } else {
+            _ = navigation.open(url: url)
+        }
         show(.setup)
         system.activate()
     }

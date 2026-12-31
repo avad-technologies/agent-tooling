@@ -323,82 +323,29 @@ public struct OfficialMCPRegistryProvider: MarketplaceProvider {
     }
 
     private static func nativeRoutes(name: String, transport: ReviewedTransport) -> [NativeInstall] {
-        let route: (ClientKind, [String], [String], String) -> NativeInstall = { client, arguments, removal, detail in
-            NativeInstall(
-                client: client,
-                executable: MCPClientCommand.executable(for: client),
-                arguments: arguments,
-                removalArguments: removal,
-                scope: .user,
-                detail: detail,
-                isInstalled: false
-            )
-        }
+        let destination: ValidatedMCPDestination
+        let kind: MCPTransport
+        let action: String
         switch transport {
         case .http(let url):
-            let httpDestination = ValidatedMCPDestination(endpoint: url, command: [])
-            return [
-                route(
-                    .claude,
-                    MCPClientCommand.addArguments(
-                        serverID: name, transport: .http, destination: httpDestination, client: .claude, scope: .user),
-                    MCPClientCommand.removeArguments(serverID: name, client: .claude, scope: .user),
-                    "Add the reviewed HTTPS endpoint with Claude Code's native MCP command."
-                ),
-                route(
-                    .codex,
-                    MCPClientCommand.addArguments(
-                        serverID: name, transport: .http, destination: httpDestination, client: .codex, scope: .user),
-                    MCPClientCommand.removeArguments(serverID: name, client: .codex, scope: .user),
-                    "Add the reviewed HTTPS endpoint with Codex's native MCP command."
-                ),
-                route(
-                    .gemini,
-                    MCPClientCommand.addArguments(
-                        serverID: name, transport: .http, destination: httpDestination, client: .gemini, scope: .user),
-                    MCPClientCommand.removeArguments(serverID: name, client: .gemini, scope: .user),
-                    "Add the reviewed HTTPS endpoint with Gemini CLI's native MCP command."
-                ),
-                route(
-                    .kiro,
-                    MCPClientCommand.addArguments(
-                        serverID: name, transport: .http, destination: httpDestination, client: .kiro, scope: .user),
-                    MCPClientCommand.removeArguments(serverID: name, client: .kiro, scope: .user),
-                    "Add the reviewed HTTPS endpoint with Kiro CLI's native MCP command."
-                ),
-            ]
+            destination = ValidatedMCPDestination(endpoint: url, command: [])
+            kind = .http
+            action = "Add the reviewed HTTPS endpoint"
         case .stdio(let command):
-            let stdioDestination = ValidatedMCPDestination(endpoint: "", command: command)
-            return [
-                route(
-                    .claude,
-                    MCPClientCommand.addArguments(
-                        serverID: name, transport: .stdio, destination: stdioDestination, client: .claude, scope: .user),
-                    MCPClientCommand.removeArguments(serverID: name, client: .claude, scope: .user),
-                    "Run the exact pinned npm package through Claude Code's native MCP command."
-                ),
-                route(
-                    .codex,
-                    MCPClientCommand.addArguments(
-                        serverID: name, transport: .stdio, destination: stdioDestination, client: .codex, scope: .user),
-                    MCPClientCommand.removeArguments(serverID: name, client: .codex, scope: .user),
-                    "Run the exact pinned npm package through Codex's native MCP command."
-                ),
-                route(
-                    .gemini,
-                    MCPClientCommand.addArguments(
-                        serverID: name, transport: .stdio, destination: stdioDestination, client: .gemini, scope: .user),
-                    MCPClientCommand.removeArguments(serverID: name, client: .gemini, scope: .user),
-                    "Run the exact pinned npm package through Gemini CLI's native MCP command."
-                ),
-                route(
-                    .kiro,
-                    MCPClientCommand.addArguments(
-                        serverID: name, transport: .stdio, destination: stdioDestination, client: .kiro, scope: .user),
-                    MCPClientCommand.removeArguments(serverID: name, client: .kiro, scope: .user),
-                    "Add the reviewed launch command with Kiro CLI's native MCP command."
-                ),
-            ]
+            destination = ValidatedMCPDestination(endpoint: "", command: command)
+            kind = .stdio
+            action = "Run the exact pinned npm package"
+        }
+        return ClientKind.allCases.compactMap { client in
+            guard TargetSurfaceCapability.managedMCPClient(for: client.defaultSurface) != nil,
+                MCPClientCommand.supportsScope(.user, client: client)
+            else { return nil }
+            return NativeInstall(
+                client: client, executable: MCPClientCommand.executable(for: client),
+                arguments: MCPClientCommand.addArguments(
+                    serverID: name, transport: kind, destination: destination, client: client, scope: .user),
+                removalArguments: MCPClientCommand.removeArguments(serverID: name, client: client, scope: .user),
+                scope: .user, detail: "\(action) with \(client.rawValue)'s native MCP command.", isInstalled: false)
         }
     }
 

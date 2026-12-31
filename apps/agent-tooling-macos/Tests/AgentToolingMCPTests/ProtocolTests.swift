@@ -1,4 +1,5 @@
 import AgentToolingCore
+import Darwin
 import Foundation
 import Testing
 
@@ -186,6 +187,48 @@ struct ProtocolTests {
         #expect(reloaded.entries.last?.title.contains("search_inventory") == true)
     }
 
+    @Test func aClientGetsEachReplyBeforeEOF() throws {
+        let harness = try MCPTestHarness()
+        let store = harness.store
+        let requests = Pipe()
+        let replies = Pipe()
+        let done = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            defer { done.signal() }
+            let transport = StdioTransport(input: requests.fileHandleForReading, output: replies.fileHandleForWriting)
+            _ = ToolingMCPService(store: store).run(transport: transport)
+        }
+        defer {
+            try? requests.fileHandleForWriting.close()
+            #expect(done.wait(timeout: .now() + 5) == .success)
+            withExtendedLifetime(harness) {}
+        }
+
+        // A client waits for each reply before it sends the next request.
+        // A regular file or a closed pipe cannot catch a read waiting for EOF.
+        let writer = requests.fileHandleForWriting
+        let reader = replies.fileHandleForReading
+        for (id, method) in ["initialize", "tools/list", "ping"].enumerated() {
+            if id == 1 {
+                try writer.write(contentsOf: Data("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n".utf8))
+            }
+            let request = #"{"jsonrpc":"2.0","id":\#(id),"method":"\#(method)","params":{}}"#
+            try writer.write(contentsOf: Data((request + "\n").utf8))
+            var data = Data()
+            while data.last != 0x0A {
+                var readiness = pollfd(fd: reader.fileDescriptor, events: Int16(POLLIN), revents: 0)
+                let ready = poll(&readiness, 1, 5_000)
+                try #require(ready > 0, "No reply to \(method) while the client kept its input open")
+                let chunk = reader.availableData
+                try #require(!chunk.isEmpty)
+                data.append(chunk)
+            }
+            let response = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            #expect(response["id"] as? Int == id)
+            #expect(response["result"] != nil)
+        }
+    }
+
     @Test func theTransportSplitsFramesAndRefusesAnOversizedOne() throws {
         let payload = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"
         let transport = try makeTransport("\(payload)\n\n  \(payload)\n", maximumFrameBytes: 4_096)
@@ -201,6 +244,19 @@ struct ProtocolTests {
         // One bad frame must not desynchronize the rest of the session.
         let recovered = try oversized.readMessage()
         #expect(String(decoding: try #require(recovered), as: UTF8.self) == payload)
+    }
+
+    @Test func aLongFrameSpansChunksAndAnOversizedOneIsDiscardedExactlyOnce() throws {
+        let limit = 65_536
+        let legal = String(repeating: "a", count: limit)
+        let tooLarge = String(repeating: "b", count: limit * 3)
+        let transport = try makeTransport("\(legal)\n\(tooLarge)\nnext\n", maximumFrameBytes: limit)
+        let first = try transport.readMessage()
+        #expect(first == Data(legal.utf8))
+        #expect(throws: StdioTransportError.self) { _ = try transport.readMessage() }
+        let next = try transport.readMessage()
+        #expect(next == Data("next".utf8))
+        #expect(try transport.readMessage() == nil)
     }
 
     @Test func aFrameWithoutATrailingNewlineIsStillRead() throws {

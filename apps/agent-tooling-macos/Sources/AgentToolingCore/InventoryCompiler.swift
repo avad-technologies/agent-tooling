@@ -48,7 +48,8 @@ public enum InventoryCompiler {
                 summary: metadata.map { "Discovered from \($0.source). Authentication and live tool health remain separate checks." }
                     ?? "Discovered in local agent configuration. Authentication and live tool health are checked separately.",
                 endpoint: metadata?.source ?? "Local configuration",
-                transport: metadata?.transport.lowercased().contains("http") == true ? .http : .stdio,
+                transport: metadata?.transport.lowercased().contains("http") == true || metadata?.transport.lowercased() == "sse"
+                    ? .http : .stdio,
                 authentication: metadata?.authentication ?? "Not inferred",
                 scope: "This Mac",
                 clients: ClientKind.allCases.map { client in
@@ -253,16 +254,22 @@ enum LocalTargetScan {
         async let commandProbe = probe(executable: resolvedExecutable, locations: locations, runner: runner)
         async let nativeInventory = nativeInventory(locations: locations, executable: resolvedExecutable, runner: runner)
         var existingConfig: [URL] = []
-        var configurationDocuments: [String] = []
+        var configurations: [LocalToolConfiguration] = []
         var notes: [String] = []
         for configURL in locations.configurationFiles {
             defer { ScanTrace.read(configURL) }
             guard fileManager.fileExists(atPath: configURL.path(percentEncoded: false)) else { continue }
             existingConfig.append(configURL)
             do {
-                configurationDocuments.append(
-                    try BoundedFileAccess.readUTF8(at: configURL, maximumBytes: BoundedFileAccess.maximumConfigurationBytes))
+                let text = try BoundedFileAccess.readUTF8(at: configURL, maximumBytes: BoundedFileAccess.maximumConfigurationBytes)
+                let config = LocalToolConfiguration.read(
+                    text, file: configURL, source: "\(surface.displayName) configuration", client: locations.client)
+                if config.incomplete { notes.append("Some entries in \(configURL.lastPathComponent) could not be read.") }
+                configurations.append(config)
             } catch {
+                if locations.client == .gemini, configURL.lastPathComponent == LocalToolConfiguration.geminiEnablementFile {
+                    configurations.append(.geminiSwitches(nil))
+                }
                 notes.append("Skipped \(configURL.lastPathComponent): \(error.localizedDescription)")
             }
         }
@@ -281,22 +288,49 @@ enum LocalTargetScan {
         skillMetadata.merge(native.skillMetadata) { _, native in native }
 
         var pluginMetadata = native.pluginMetadata
-        let configuredPlugins = configurationDocuments.flatMap(pluginNames(from:))
-        for id in configuredPlugins where pluginMetadata[id] == nil {
-            pluginMetadata[id] = ObservedPluginMetadata(
-                name: displayName(forPluginID: id), source: "\(surface.displayName) configuration", scope: "This Mac", enabled: true)
-        }
-        if locations.client == .gemini {
-            for id in locations.pluginRoots.flatMap({ childDirectories(under: $0, fileManager: fileManager) })
-            where pluginMetadata[id] == nil {
-                pluginMetadata[id] = ObservedPluginMetadata(
-                    name: displayName(forPluginID: id), source: "Gemini extension directory", scope: "This Mac", enabled: true)
+        var mcpMetadata: [String: ObservedMCPMetadata] = [:]
+        for config in configurations {
+            for (id, enabled) in config.plugins {
+                if pluginMetadata[id] == nil {
+                    pluginMetadata[id] = ObservedPluginMetadata(
+                        name: displayName(forPluginID: id), source: "\(surface.displayName) configuration", scope: "This Mac",
+                        enabled: enabled)
+                } else if locations.client == .grok {
+                    // Grok's listing reports installation even for disabled plugins.
+                    pluginMetadata[id]?.enabled = enabled
+                }
+            }
+            mcpMetadata.merge(config.servers) { current, _ in current }
+            // An entry this app cannot read is still the person's registration.
+            // Leaving it out would let an install replace it as if it were new.
+            for id in config.unreadableServers where mcpMetadata[id] == nil {
+                mcpMetadata[id] = ObservedMCPMetadata(
+                    transport: "Unknown", authentication: "Not inferred", source: "\(surface.displayName) configuration", enabled: false)
             }
         }
-
-        var mcpMetadata: [String: ObservedMCPMetadata] = [:]
-        for document in configurationDocuments {
-            mcpMetadata.merge(mcpRecords(from: document, source: "\(surface.displayName) configuration")) { current, _ in current }
+        if locations.client == .gemini {
+            for id in mcpMetadata.keys where configurations.contains(where: { !$0.permits(id) }) {
+                mcpMetadata[id]?.enabled = false
+            }
+            for root in locations.pluginRoots {
+                let inventory = GeminiExtensionInventory(root: root, home: homeURL, policies: configurations)
+                if inventory.incomplete { notes.append("Some Gemini extensions or their settings could not be read.") }
+                for item in inventory.packages {
+                    let folder = item.directory.appending(path: "skills", directoryHint: .isDirectory)
+                    let provided =
+                        PathContainment.containsResolved(folder, in: item.directory)
+                        ? skillRecords(
+                            under: folder, namespace: item.id, source: item.id, providerPluginID: item.id, fileManager: fileManager)
+                        : [:]
+                    skillMetadata.merge(provided) { first, _ in first }
+                    let servers = item.configuration.servers
+                    pluginMetadata[item.id] = ObservedPluginMetadata(
+                        name: displayName(forPluginID: item.name), source: "Gemini extension manifest", scope: "This Mac",
+                        revision: item.revision, enabled: item.enabled, skillIDs: provided.keys.sorted(),
+                        mcpServerIDs: servers.keys.sorted())
+                    mcpMetadata.merge(servers) { defined, supplied in defined.adding(source: supplied.source) }
+                }
+            }
         }
         // A plugin's server beside one the client was configured with by
         // hand is two definitions, and both are kept. The client's own
@@ -310,7 +344,11 @@ enum LocalTargetScan {
             guard !native.source.contains("@") else { return native.adding(source: configured.source) }
             var listed = native
             listed.source = configured.source
+            if !configured.enabled { listed.enabled = false }
             return listed
+        }
+        if locations.client == .grok {
+            for id in configurations.flatMap(\.disabledGrokServers) { mcpMetadata[id]?.enabled = false }
         }
         // Every declared folder is checked, rather than stopping at the first
         // that is there, so the read touches each one its manifest lists.
@@ -318,7 +356,13 @@ enum LocalTargetScan {
             defer { ScanTrace.read(root) }
             return fileManager.fileExists(atPath: root.path(percentEncoded: false))
         }
-        let installed = probe.available || !existingConfig.isEmpty || !presentRoots.isEmpty
+        // Portable skills can exist without any CLI. Google clients also
+        // share legacy skills. Only client-specific roots establish presence.
+        let sharedRoots =
+            [homeURL.appending(path: ".agents/skills", directoryHint: .isDirectory)]
+            + (locations.client == .antigravity ? [homeURL.appending(path: ".gemini/skills", directoryHint: .isDirectory)] : [])
+        let installed = probe.available || !existingConfig.isEmpty || presentRoots.contains { !sharedRoots.contains($0) }
+        if !installed { skillMetadata.removeAll() }
         if probe.timedOut {
             // The tool started and did not finish in the time it was given:
             // it is here, and what it is was never said. Never "not
@@ -404,6 +448,56 @@ enum LocalTargetScan {
                 break
             }
             return inventory
+        case .grok, .antigravity:
+            async let plugins = listing(ClientReadLocations.pluginListArguments, locations: locations, executable, runner)
+            async let servers = listing(ClientReadLocations.mcpListArguments, locations: locations, executable, runner)
+            var inventory = NativeInventory()
+            if case .answered(let output) = await plugins, let entries = listingEntries(output.standardOutput) {
+                for entry in entries.prefix(BoundedFileAccess.maximumDirectoryEntries) {
+                    guard let name = entry["name"] as? String, let id = LocalToolConfiguration.identifier(name) else { continue }
+                    let origin = "\(locations.client.rawValue) plugin inventory"
+                    var skills: [String: ObservedSkillMetadata] = [:]
+                    if let path = entry["path"] as? String, path.hasPrefix("/") {
+                        let folder = URL(filePath: path, directoryHint: .isDirectory).appending(path: "skills")
+                        if locations.pluginRoots.contains(where: { PathContainment.containsResolved(folder, in: $0) }) {
+                            skills = skillRecords(under: folder, namespace: id, source: id, providerPluginID: id, fileManager: fileManager)
+                        }
+                    }
+                    inventory.skillMetadata.merge(skills) { first, _ in first }
+                    inventory.pluginMetadata[id] = ObservedPluginMetadata(
+                        name: displayName(forPluginID: id), source: origin, scope: "This Mac",
+                        revision: ClientVersionText.number(in: entry["version"] as? String),
+                        enabled: LocalToolConfiguration.boolean(entry["enabled"]) ?? true, skillIDs: skills.keys.sorted())
+                }
+            } else {
+                inventory.notes.append("\(locations.client.rawValue) could not list installed plugins.")
+            }
+            switch await servers {
+            case .answered(let output):
+                guard let entries = listingEntries(output.standardOutput) else {
+                    inventory.notes.append("Grok Build returned an unreadable MCP listing.")
+                    return inventory
+                }
+                for entry in entries.prefix(BoundedFileAccess.maximumDirectoryEntries) {
+                    guard let name = entry["name"] as? String, let id = LocalToolConfiguration.identifier(name),
+                        entry["scope"] as? String == "user"
+                    else { continue }
+                    // The listing can contain another app's registration.
+                    // Do not keep a path, or treat it as a direct Grok setup.
+                    let source: String
+                    switch entry["source"] as? String {
+                    case "~/.cursor/mcp.json": source = "Inherited from Cursor"
+                    case "~/.claude.json": source = "Inherited from Claude Code"
+                    case nil: source = "Grok Build native MCP inventory"
+                    default: source = "Inherited MCP registration"
+                    }
+                    inventory.mcpMetadata[id] = LocalToolConfiguration.server(entry, source: source)
+                }
+            case .unavailable:
+                inventory.notes.append("Grok Build could not list MCP servers. Using its configuration file.")
+            case .notDeclared: break
+            }
+            return inventory
         case .gemini, .kiro:
             return NativeInventory()
         }
@@ -427,6 +521,10 @@ enum LocalTargetScan {
             output.status == 0
         else { return .unavailable }
         return .answered(output)
+    }
+
+    private static func listingEntries(_ text: String) -> [[String: Any]]? {
+        try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]]
     }
 
     private static func claudeInventory(from text: String, fileManager: FileManager) -> NativeInventory {
@@ -462,7 +560,9 @@ enum LocalTargetScan {
                     if let earlier = inventory.mcpMetadata[serverID] {
                         inventory.mcpMetadata[serverID] = earlier.adding(source: id)
                     } else {
-                        inventory.mcpMetadata[serverID] = mcpMetadata(from: value, source: id)
+                        var server = LocalToolConfiguration.server(value as? [String: Any] ?? [:], source: id)
+                        server.enabled = enabled && server.enabled
+                        inventory.mcpMetadata[serverID] = server
                     }
                 }
             }
@@ -588,104 +688,6 @@ enum LocalTargetScan {
         return value.isEmpty ? nil : value.components(separatedBy: "\n").first
     }
 
-    private static func childDirectories(under root: URL, fileManager: FileManager) -> [String] {
-        defer { ScanTrace.read(root) }
-        guard
-            let contents = try? fileManager.contentsOfDirectory(
-                at: root,
-                includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
-                options: [.skipsHiddenFiles]
-            )
-        else { return [] }
-        return contents.compactMap { url in
-            guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
-                values.isDirectory == true,
-                values.isSymbolicLink != true
-            else { return nil }
-            return url.lastPathComponent
-        }
-    }
-
-    private static func pluginNames(from configuration: String) -> [String] {
-        var names: Set<String> = []
-        if let data = configuration.data(using: .utf8), let root = try? JSONSerialization.jsonObject(with: data) {
-            collectEnabledPluginNames(in: root, into: &names)
-        }
-        for path in TOMLTableScanner.tablePaths(in: configuration) {
-            guard path.count == 2,
-                path[0] == "plugins",
-                !path[1].isEmpty
-            else { continue }
-            names.insert(path[1])
-        }
-        return names.sorted()
-    }
-
-    private static func collectEnabledPluginNames(in object: Any, into names: inout Set<String>) {
-        var remainingNodes = 10_000
-        collectEnabledPluginNames(in: object, depth: 0, remainingNodes: &remainingNodes, into: &names)
-    }
-
-    private static func collectEnabledPluginNames(in object: Any, depth: Int, remainingNodes: inout Int, into names: inout Set<String>) {
-        guard depth <= 32, remainingNodes > 0 else { return }
-        remainingNodes -= 1
-        if let dictionary = object as? [String: Any] {
-            if let plugins = dictionary["enabledPlugins"] as? [String: Any] {
-                names.formUnion(plugins.keys.prefix(BoundedFileAccess.maximumDirectoryEntries).compactMap(boundedIdentifier))
-            }
-            for value in dictionary.values {
-                collectEnabledPluginNames(in: value, depth: depth + 1, remainingNodes: &remainingNodes, into: &names)
-            }
-        } else if let array = object as? [Any] {
-            for value in array { collectEnabledPluginNames(in: value, depth: depth + 1, remainingNodes: &remainingNodes, into: &names) }
-        }
-    }
-
-    private static func mcpRecords(from configuration: String, source: String) -> [String: ObservedMCPMetadata] {
-        var records: [String: ObservedMCPMetadata] = [:]
-        if let data = configuration.data(using: .utf8),
-            let root = try? JSONSerialization.jsonObject(with: data)
-        {
-            collectJSONMCPRecords(in: root, source: source, into: &records)
-        }
-        for path in TOMLTableScanner.tablePaths(in: configuration) {
-            guard path.count == 2,
-                ["mcp", "mcp_servers"].contains(path[0]), !path[1].isEmpty
-            else { continue }
-            records[path[1]] = ObservedMCPMetadata(transport: "stdio", authentication: "Not inferred", source: source)
-        }
-        return records
-    }
-
-    private static func collectJSONMCPRecords(in object: Any, source: String, into records: inout [String: ObservedMCPMetadata]) {
-        var remainingNodes = 10_000
-        collectJSONMCPRecords(in: object, source: source, depth: 0, remainingNodes: &remainingNodes, into: &records)
-    }
-
-    private static func collectJSONMCPRecords(
-        in object: Any, source: String, depth: Int, remainingNodes: inout Int, into records: inout [String: ObservedMCPMetadata]
-    ) {
-        guard depth <= 32, remainingNodes > 0 else { return }
-        remainingNodes -= 1
-        if let dictionary = object as? [String: Any] {
-            for key in ["mcpServers", "mcp_servers"] {
-                if let servers = dictionary[key] as? [String: Any] {
-                    for (rawID, value) in servers.prefix(BoundedFileAccess.maximumDirectoryEntries) {
-                        guard let id = boundedIdentifier(rawID) else { continue }
-                        records[id] = mcpMetadata(from: value, source: source)
-                    }
-                }
-            }
-            for value in dictionary.values {
-                collectJSONMCPRecords(in: value, source: source, depth: depth + 1, remainingNodes: &remainingNodes, into: &records)
-            }
-        } else if let array = object as? [Any] {
-            for value in array {
-                collectJSONMCPRecords(in: value, source: source, depth: depth + 1, remainingNodes: &remainingNodes, into: &records)
-            }
-        }
-    }
-
     private static func boundedIdentifier(_ value: String?) -> String? {
         guard let value,
             !value.isEmpty,
@@ -709,18 +711,6 @@ enum LocalTargetScan {
 
     private static func isUnsafeControlCharacter(_ scalar: UnicodeScalar) -> Bool {
         scalar.value < 0x20 && ![0x09, 0x0A, 0x0D].contains(scalar.value)
-    }
-
-    private static func mcpMetadata(from value: Any, source: String) -> ObservedMCPMetadata {
-        let dictionary = value as? [String: Any]
-        let declaredType = boundedText(dictionary?["type"] as? String, maximum: 4_096)
-        let transport = declaredType ?? (dictionary?["url"] == nil ? "stdio" : "streamable_http")
-        let authentication =
-            boundedText(dictionary?["auth_status"] as? String, maximum: 4_096)
-            ?? (dictionary?["url"] == nil ? "Not inferred" : "Account or OAuth")
-        return ObservedMCPMetadata(
-            transport: transport, authentication: authentication, source: source,
-            enabled: dictionary?["enabled"] as? Bool ?? !(dictionary?["disabled"] as? Bool ?? false))
     }
 
     private static func displayName(forPluginID id: String) -> String {

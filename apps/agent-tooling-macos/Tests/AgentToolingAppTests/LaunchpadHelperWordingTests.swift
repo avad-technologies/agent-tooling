@@ -176,7 +176,7 @@ struct LaunchpadHelperWordingTests {
                 #"claude mcp add --transport stdio --scope user agent-tooling -- "/Applications/…/Helpers/agent-tooling-mcp""#))
         #expect(
             lines(.gemini).contains(
-                #"gemini mcp add --scope user --transport stdio agent-tooling -- "/Applications/…/Helpers/agent-tooling-mcp""#))
+                #"gemini mcp add --scope user --transport stdio agent-tooling "/Applications/…/Helpers/agent-tooling-mcp""#))
         #expect(
             lines(.kiro).first
                 == #"kiro-cli mcp add --name agent-tooling --command "/Applications/Agent Tooling.app/Contents/Helpers/agent-tooling-mcp" --scope global --force"#

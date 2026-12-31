@@ -22,6 +22,8 @@ struct AgentToolingCLI {
         switch command {
         case "help", "--help", "-h":
             printHelp()
+        case "access":
+            try access(remaining)
         case "scan":
             try await scan(remaining)
         case "doctor":
@@ -37,11 +39,30 @@ struct AgentToolingCLI {
         }
     }
 
+    private static func access(_ arguments: [String]) throws {
+        let options = try CLIOptions(
+            arguments: arguments, valueOptions: ["--home", "--t3-home", "--project"], flagOptions: ["--json", "--grok-sources"])
+        try options.requireNoPositionals()
+        for option in ["--home", "--t3-home", "--project"] {
+            guard let url = options.fileURL(for: option) else { continue }
+            guard url.path != "/", (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else {
+                throw CLIError.invalidValue(option)
+            }
+        }
+        let home = options.fileURL(for: "--home") ?? FileManager.default.homeDirectoryForCurrentUser
+        let project = options.fileURL(for: "--project")
+        if let project, !ProjectDiscovery.isEligibleProjectRoot(project, homeURL: home) { throw CLIError.invalidValue("--project") }
+        let review = ToolAccessReview(
+            homeURL: home, t3Home: options.fileURL(for: "--t3-home"), project: project,
+            includeGrokSources: options.contains("--grok-sources"))
+        try writeJSON(review.inspect())
+    }
+
     private static func scan(_ arguments: [String]) async throws {
         let options = try CLIOptions(arguments: arguments, valueOptions: ["--home"])
         try options.requireNoPositionals()
         let homeURL = options.fileURL(for: "--home") ?? FileManager.default.homeDirectoryForCurrentUser
-        let observations = await ClientAdapterRegistry().scanAll(homeURL: homeURL, runner: ProcessCommandRunner())
+        let observations = await ClientAdapterRegistry().scanAll(homeURL: homeURL, runner: ProcessCommandRunner(homeURL: homeURL))
         try writeJSON(observations)
     }
 
@@ -49,7 +70,7 @@ struct AgentToolingCLI {
         let options = try CLIOptions(arguments: arguments, valueOptions: ["--home"], flagOptions: ["--json"])
         try options.requireNoPositionals()
         let homeURL = options.fileURL(for: "--home") ?? FileManager.default.homeDirectoryForCurrentUser
-        let observations = await ClientAdapterRegistry().scanAll(homeURL: homeURL, runner: ProcessCommandRunner())
+        let observations = await ClientAdapterRegistry().scanAll(homeURL: homeURL, runner: ProcessCommandRunner(homeURL: homeURL))
         let unavailable = observations.filter { !$0.isCommandAvailable }.map(\.surface)
         try writeJSON(
             DoctorReport(
@@ -265,13 +286,16 @@ struct AgentToolingCLI {
             """
             Usage: agent-tooling <command> [options]
 
+              access [--json] [--home PATH] [--t3-home PATH] [--project PATH] [--grok-sources]
+                  Read local MCP, plugin and permission settings. No commands or sign-ins.
+                  --grok-sources also checks Claude and Cursor files for possible Grok sources.
               scan [--home PATH]
               doctor [--home PATH]
               search [--query TEXT] [--kind skill|mcp-server|plugin] [--limit 1...100] [--workspace PATH] [--json]
               request create-skill --provider claude|codex --scope global|project --targets LIST --instruction-stdin [--project PATH]
               export-diagnostics OUTPUT.json [--workspace PATH] [--home PATH] [--app-version VERSION]
 
-            scan, doctor, search, and diagnostics are read-only. Requests only add bounded items to the app's review
+            Access, scan, doctor, search, and diagnostics are read-only. Requests only add bounded items to the app's review
             queue. Client changes can be approved and run only inside the macOS app.
             """)
     }

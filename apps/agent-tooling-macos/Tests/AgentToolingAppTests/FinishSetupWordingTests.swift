@@ -116,17 +116,20 @@ struct FinishSetupWordingTests {
         let commands = CompanionPresence.raycastCommands
         #expect(
             Copy.raycastWithoutExtension(commands)
-                == "Raycast is on this Mac; the Agent Tooling extension is not. Its six commands: Search Agent Tooling, Create Skill Draft, Check Setup, Review Sync, Review Tooling Insights, Open Agent Tooling. It needs the signed release build."
+                == "Raycast is installed. Add the Agent Tooling extension to use Search Agent Tooling, Create Skill Draft, Check Setup, Review Tool Access, Review Sync, Review Tooling Insights, and Open Agent Tooling. The extension needs a signed release build."
         )
         #expect(
             Copy.raycastWithExtension(commands)
-                == "Raycast and the Agent Tooling extension are on this Mac. Its six commands: Search Agent Tooling, Create Skill Draft, Check Setup, Review Sync, Review Tooling Insights, Open Agent Tooling."
+                == "Raycast and the Agent Tooling extension are installed. The current extension includes Search Agent Tooling, Create Skill Draft, Check Setup, Review Tool Access, Review Sync, Review Tooling Insights, and Open Agent Tooling."
         )
         #expect(
             Copy.noRaycast(commands)
-                == "Raycast is not on this Mac. Its Agent Tooling extension adds six commands: Search Agent Tooling, Create Skill Draft, Check Setup, Review Sync, Review Tooling Insights, Open Agent Tooling. It needs the signed release build."
+                == "Install Raycast and its Agent Tooling extension to use Search Agent Tooling, Create Skill Draft, Check Setup, Review Tool Access, Review Sync, Review Tooling Insights, and Open Agent Tooling. The extension needs a signed release build."
         )
-        #expect(Copy.terminalCommands == ["agent-tooling scan", "agent-tooling doctor", "agent-tooling search <words>"])
+        #expect(
+            Copy.terminalCommands == [
+                "agent-tooling access --json", "agent-tooling scan", "agent-tooling doctor", "agent-tooling search <words>",
+            ])
         #expect(Copy.noCommandLineTool == "The command-line tool comes inside Agent Tooling in Applications.")
         #expect([Copy.raycast, Copy.terminal] == ["Raycast", "Terminal"])
     }

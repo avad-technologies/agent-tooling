@@ -222,7 +222,8 @@ enum CommandPaletteCatalog {
                 contextLabel: "Go to",
                 kind: nil,
                 symbol: section.symbol,
-                keywords: [section.rawValue, section.tabTitle, section.workspaceTitle ?? ""],
+                keywords: [section.rawValue, section.tabTitle, section.workspaceTitle ?? ""]
+                    + (section == .access ? ["permissions", "connectors", "MCP"] + ToolAccessApp.allCases.map(\.rawValue) : []),
                 priority: 60,
                 outcome: .navigate(section))
         }

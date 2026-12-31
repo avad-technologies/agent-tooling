@@ -152,8 +152,9 @@ struct ClaudePluginsOfficialCatalogProviderTests {
     /// The catalog is reached over HTTPS only, and a non-2xx answer, an oversize
     /// body, or malformed JSON are all refusals rather than empty pages.
     @Test func onlyHTTPSAndWellFormedAnswersAreAccepted() async throws {
+        let insecureURL = try #require(URL(string: "http://raw.example/marketplace.json"))
         #expect(throws: MarketplaceProviderError.self) {
-            _ = try ClaudePluginsOfficialCatalogProvider(url: try #require(URL(string: "http://raw.example/marketplace.json")))
+            _ = try ClaudePluginsOfficialCatalogProvider(url: insecureURL)
         }
 
         let failing = OfficialCatalogHTTPStub(payload: Data("{}".utf8), statusCode: 503)

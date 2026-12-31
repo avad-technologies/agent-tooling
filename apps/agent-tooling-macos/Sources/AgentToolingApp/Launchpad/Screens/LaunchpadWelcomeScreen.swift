@@ -17,6 +17,7 @@ struct LaunchpadWelcomeScreen: LaunchpadScreen {
     private typealias Copy = LaunchpadCopy.Welcome
 
     var body: some View {
+        @Bindable var flow = flow
         VStack(spacing: 0) {
             StagePoster(animates: true)
             hello
@@ -35,6 +36,15 @@ struct LaunchpadWelcomeScreen: LaunchpadScreen {
             NoteLine(symbol: "info.circle", text: Copy.footnote)
                 .padding(.top, StageLayout.Choice.noteGap)
                 .modifier(WelcomeArrival(order: Self.rows.count + 1))
+            Button(Copy.reviewAccess) { flow.reviewingAccess = true }
+                .buttonStyle(.link)
+                .font(AgentFont.bodyMedium)
+                .help("Review local tools and permissions without creating a library.")
+                .padding(.top, Space.md)
+                .modifier(WelcomeArrival(order: Self.rows.count + 2))
+                .sheet(isPresented: $flow.reviewingAccess, onDismiss: { focused = true }) {
+                    SetupAccessSheet(home: flow.environment.homeURL)
+                }
             if let version = Self.version(of: flow.environment.bundleURL) {
                 Text(Copy.version(version))
                     .font(AgentFont.micro)

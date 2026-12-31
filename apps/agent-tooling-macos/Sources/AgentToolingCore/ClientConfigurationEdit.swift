@@ -42,12 +42,13 @@ public enum ClientConfigurationFile: String, Codable, CaseIterable, Sendable {
     }
 
     /// Where a client keeps its user-level settings, for a documented key.
-    public static func settings(for client: ClientKind) -> ClientConfigurationFile {
+    public static func settings(for client: ClientKind) -> ClientConfigurationFile? {
         switch client {
         case .claude: .claudeSettings
         case .codex: .codexConfig
         case .kiro: .kiroCLI
         case .gemini: .geminiSettings
+        case .grok, .antigravity: nil
         }
     }
 }

@@ -19,13 +19,13 @@ struct LaunchpadReadsAccessibilityTests {
         defer { fixture.remove() }
         let detection = LaunchpadDetection(environment: fixture.environment)
 
-        #expect(detection.rowSummary == "Apps: Codex, Claude Code and Gemini CLI found; Kiro CLI not found")
+        #expect(detection.rowSummary == "Apps: Codex, Claude Code and Gemini CLI found; Kiro CLI, Grok Build and Antigravity CLI not found")
         #expect(detection.tileLabel(.codex, managed: true) == "Codex, found at ~/.npm-global/bin/codex, managed")
         #expect(detection.tileLabel(.kiro, managed: false) == "Kiro CLI, not found, not managed")
         #expect(detection.tileLabel(.kiro, managed: true) == "Kiro CLI, not found, managed")
         #expect(LaunchpadDetection.tileHint(.codex, managed: true) == "Command-1 turns it off")
         #expect(LaunchpadDetection.tileHint(.kiro, managed: false) == "Command-4 turns it on")
-        #expect(detection.foundAnnouncement == "Found 3 of 4 apps.")
+        #expect(detection.foundAnnouncement == "Found 3 of 6 apps.")
         // The hint names the very key the tile binds.
         for client in ClientKind.allCases {
             let key = KeyCombo.spoken(LaunchpadTileSequenceScreen.tileShortcut(client))
@@ -38,8 +38,8 @@ struct LaunchpadReadsAccessibilityTests {
         defer { fixture.remove() }
         let detection = LaunchpadDetection(environment: fixture.environment)
 
-        #expect(detection.rowSummary == "Apps: Codex, Claude Code, Gemini CLI and Kiro CLI not found")
-        #expect(detection.foundAnnouncement == "Found none of the 4 apps.")
+        #expect(detection.rowSummary == "Apps: Codex, Claude Code, Gemini CLI, Kiro CLI, Grok Build and Antigravity CLI not found")
+        #expect(detection.foundAnnouncement == "Found none of the 6 apps.")
     }
 
     /// One list per app: "Codex reads 4 places and runs 3 commands"; the

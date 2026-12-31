@@ -6,7 +6,7 @@ import Foundation
 /// "Too old" is only ever a positive finding: a version this Mac read and
 /// can compare that is below a recorded minimum. A version that is missing,
 /// that does not parse, or that belongs to a client with no recorded minimum
-/// (Gemini CLI and Kiro CLI today) is never too old, because claiming an
+/// is never too old, because claiming an
 /// update is needed on no evidence would send a person to fix nothing.
 public enum ClientCompatibility {
     /// What a minimum is the minimum for. They are different gates: the
@@ -31,7 +31,7 @@ public enum ClientCompatibility {
         case (.claude, .accountSync): "2.1.273"
         case (.codex, .releaseGate): "0.144.0-alpha.4"
         case (.codex, .accountReader): "0.162.1"
-        case (.codex, .accountSync), (.gemini, _), (.kiro, _): nil
+        case (.codex, .accountSync), (.gemini, _), (.kiro, _), (.grok, _), (.antigravity, _): nil
         }
     }
 

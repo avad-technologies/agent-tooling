@@ -43,7 +43,7 @@ extension FinishSetupPlace {
         case .marketplace: self = .discover
         case .skills, .plugins, .mcpServers, .presets: self = .library
         case .checkup: self = .checkup
-        case .syncCenter, .appSettings, .health, .accounts: self = .apps
+        case .syncCenter, .appSettings, .health, .accounts, .access: self = .apps
         case .insights: self = .insights
         case .activity, .history: self = .activity
         case .projects: self = .projects

@@ -13,11 +13,12 @@ export default async function CheckSetupCommand() {
     }
 
     const count = report.unavailableTargets.length;
-    const noun = count === 1 ? "target needs" : "targets need";
+    const available = Math.max(0, report.observations.length - count);
+    const noun = available === 1 ? "app" : "apps";
     await showToast({
-      style: Toast.Style.Failure,
-      title: `${count} ${noun} attention`,
-      message: report.unavailableTargets.join(", "),
+      style: available ? Toast.Style.Success : Toast.Style.Failure,
+      title: `${available} coding ${noun} available`,
+      message: `Missing commands for ${report.unavailableTargets.join(", ")}`,
     });
   } catch (error: unknown) {
     await showToast({

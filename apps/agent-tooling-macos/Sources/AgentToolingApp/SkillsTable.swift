@@ -10,6 +10,8 @@ enum SkillClientFilter: String, CaseIterable, Identifiable {
     case claude = "Claude Code"
     case codex = "Codex"
     case gemini = "Gemini CLI"
+    case grok = "Grok Build"
+    case antigravity = "Antigravity CLI"
     case kiro = "Kiro CLI"
 
     var id: String { rawValue }
@@ -20,6 +22,8 @@ enum SkillClientFilter: String, CaseIterable, Identifiable {
         case .claude: .claude
         case .codex: .codex
         case .gemini: .gemini
+        case .grok: .grok
+        case .antigravity: .antigravity
         case .kiro: .kiro
         }
     }

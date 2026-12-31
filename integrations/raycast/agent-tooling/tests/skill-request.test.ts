@@ -38,6 +38,21 @@ describe("skill request arguments", () => {
     ]);
   });
 
+  it("keeps coding app targets separate from writers and companion apps", () => {
+    expect(
+      createSkillDraftArguments({
+        ...request,
+        targets: ["kiro-cli", "gemini", "grok", "antigravity"],
+      }),
+    ).toContain("kiro-cli,gemini,grok,antigravity");
+    expect(() =>
+      createSkillDraftArguments({ ...request, targets: [] }),
+    ).toThrow("supported coding app");
+    expect(() =>
+      createSkillDraftArguments({ ...request, targets: ["dot" as never] }),
+    ).toThrow("supported coding app");
+  });
+
   it("asks Claude Code when the person chooses it", () => {
     expect(
       createSkillDraftArguments({ ...request, provider: "claude" }),

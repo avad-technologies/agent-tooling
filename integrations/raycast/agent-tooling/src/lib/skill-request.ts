@@ -1,4 +1,8 @@
-import type { CreateSkillDraftInput, SkillProvider } from "./contracts";
+import {
+  SKILL_TARGETS,
+  type CreateSkillDraftInput,
+  type SkillProvider,
+} from "./contracts";
 
 export const MINIMUM_INSTRUCTION_CHARACTERS = 10;
 export const MAXIMUM_INSTRUCTION_CHARACTERS = 16_384;
@@ -69,6 +73,12 @@ export function createSkillDraftArguments(
 ): string[] {
   if (!isSkillProvider(input.provider)) {
     throw new Error("Choose Codex or Claude Code to write the skill draft.");
+  }
+  if (
+    !input.targets.length ||
+    input.targets.some((target) => !Object.hasOwn(SKILL_TARGETS, target))
+  ) {
+    throw new Error("Choose at least one supported coding app.");
   }
   const args = [
     "request",

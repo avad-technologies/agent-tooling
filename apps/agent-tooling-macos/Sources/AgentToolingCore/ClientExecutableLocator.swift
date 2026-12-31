@@ -29,6 +29,9 @@ public enum ClientExecutableLocator {
     public static func candidates(for client: ClientKind, homeURL: URL) -> [URL] {
         let name = executableName(for: client)
         var roots = recordedRoots.withLock { $0 }
+        // The vendor installer puts the unified Grok launcher here. Do not
+        // search this directory for unrelated clients.
+        if client == .grok { roots.append(homeURL.appending(path: ".grok/bin", directoryHint: .isDirectory)) }
         roots.append(contentsOf: fixedRoots(homeURL: homeURL).filter { root in !roots.contains(root) })
         return roots.map { $0.appending(path: name).standardizedFileURL }
     }
@@ -54,6 +57,8 @@ public enum ClientExecutableLocator {
         case .codex: "codex"
         case .gemini: "gemini"
         case .kiro: "kiro-cli"
+        case .grok: "grok"
+        case .antigravity: "agy"
         }
     }
 
@@ -66,7 +71,12 @@ public enum ClientExecutableLocator {
         homeURL: URL,
         fileManager: FileManager = .default
     ) -> URL? {
-        locate(client, homeURL: homeURL, fileManager: fileManager, searching: { _ in true })
+        // An alternate home is an isolated workspace. A system installation
+        // must not supersede its tools or make an absent fixture look installed.
+        let isLocalHome = homeURL.standardizedFileURL.path == fileManager.homeDirectoryForCurrentUser.standardizedFileURL.path
+        return locate(client, homeURL: homeURL, fileManager: fileManager) { directory in
+            isLocalHome || PathContainment.containsLexically(directory, in: homeURL)
+        }
     }
 
     /// `locate`, looking only in the folders `searching` keeps, in the same

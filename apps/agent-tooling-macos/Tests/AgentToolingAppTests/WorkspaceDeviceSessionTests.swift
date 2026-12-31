@@ -157,7 +157,7 @@ struct WorkspaceDeviceSessionTests {
         #expect(session.managedClients == ClientKind.allCases)
 
         await session.setEnabled(.gemini, false)
-        #expect(session.managedClients == [.codex, .claude, .kiro])
+        #expect(session.managedClients == ClientKind.allCases.filter { $0 != .gemini })
         // Order is the registry's (ClientKind.allCases), not the order clients
         // were toggled in.
         await session.setEnabled(.gemini, true)
@@ -289,15 +289,15 @@ struct WorkspaceDeviceSessionTests {
         #expect(session.isEnabled(nil))
 
         let snapshot = try #require(try fixture.store.snapshot())
-        #expect(snapshot.device.applicationState?.preferences.enabledClients == [.claude, .codex, .kiro])
-        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.claude, .codex, .kiro])
+        #expect(snapshot.device.applicationState?.preferences.enabledClients == [.antigravity, .claude, .codex, .grok, .kiro])
+        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.antigravity, .claude, .codex, .grok, .kiro])
         // The choice is this Mac's. Nothing about it goes into portable bytes.
         #expect(snapshot.document.artifacts.map(\.identity.id) == [Fixture.skill])
         #expect(snapshot.document.assignments.isEmpty)
 
         // A session opened over the same store reads the choice back.
         let reopened = await fixture.session()
-        #expect(reopened.enabledClients == [.claude, .codex, .kiro])
+        #expect(reopened.enabledClients == [.antigravity, .claude, .codex, .grok, .kiro])
         #expect(reopened.attentionCount == 0)
     }
 
@@ -363,7 +363,7 @@ struct WorkspaceDeviceSessionTests {
         let snapshot = try #require(try fixture.store.snapshot())
         #expect(
             snapshot.device.applicationState?.preferences.enabledClients
-                == [.claude, .codex, .gemini, .kiro])
+                == ClientKind.allCases.sorted { $0.rawValue < $1.rawValue })
     }
 
     @Test func automaticHealthChecksDefaultOnAndAreRememberedOnThisMacOnly() async throws {
@@ -499,9 +499,9 @@ struct WorkspaceDeviceSessionTests {
         _ = await (first.value, second.value)
 
         #expect(session.errorMessage == nil, "\(session.errorMessage ?? "")")
-        #expect(session.enabledClients == [.claude, .codex])
+        #expect(session.enabledClients == [.antigravity, .claude, .codex, .grok])
         let snapshot = try #require(try fixture.store.snapshot())
-        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.claude, .codex])
+        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.antigravity, .claude, .codex, .grok])
     }
 
     /// When the first of two apps flipped at once does not save, only that app
@@ -521,8 +521,8 @@ struct WorkspaceDeviceSessionTests {
         _ = await (first.value, second.value)
 
         let snapshot = try #require(try fixture.store.snapshot())
-        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.claude, .codex, .gemini])
-        #expect(session.enabledClients == [.claude, .codex, .gemini])
+        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.antigravity, .claude, .codex, .gemini, .grok])
+        #expect(session.enabledClients == [.antigravity, .claude, .codex, .gemini, .grok])
         #expect(session.errorMessage == nil, "\(session.errorMessage ?? "")")
     }
 
@@ -544,13 +544,13 @@ struct WorkspaceDeviceSessionTests {
         _ = await (first.value, second.value)
 
         let snapshot = try #require(try fixture.store.snapshot())
-        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.claude, .codex, .gemini])
-        #expect(session.enabledClients == [.claude, .codex, .gemini])
+        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.antigravity, .claude, .codex, .gemini, .grok])
+        #expect(session.enabledClients == [.antigravity, .claude, .codex, .gemini, .grok])
         #expect(session.errorMessage == nil, "\(session.errorMessage ?? "")")
 
         // A check that finds only Claude Code leaves the recorded choice alone.
         await session.refresh()
-        #expect(session.enabledClients == [.claude, .codex, .gemini])
+        #expect(session.enabledClients == [.antigravity, .claude, .codex, .gemini, .grok])
     }
 
     /// A flip made while a check is under way: the check records what it found
@@ -572,10 +572,10 @@ struct WorkspaceDeviceSessionTests {
         await flip.value
 
         #expect(session.errorMessage == nil, "\(session.errorMessage ?? "")")
-        #expect(session.enabledClients == [.claude, .codex, .kiro])
+        #expect(session.enabledClients == [.antigravity, .claude, .codex, .grok, .kiro])
         let snapshot = try #require(try fixture.store.snapshot())
         #expect(snapshot.device.observations == observed)
-        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.claude, .codex, .kiro])
+        #expect(snapshot.device.applicationState?.preferences.chosenClients == [.antigravity, .claude, .codex, .grok, .kiro])
     }
 
     @Test func anOverlappingCheckJoinsTheOneAlreadyRunning() async throws {

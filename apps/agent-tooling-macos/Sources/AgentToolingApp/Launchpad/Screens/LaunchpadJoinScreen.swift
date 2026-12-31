@@ -129,7 +129,7 @@ struct LaunchpadJoinScreen: LaunchpadScreen {
 
 // MARK: - The apps strip
 
-/// What the join reads (left) and the four compact tiles in the app order
+/// What the join reads (left) and the compact tiles in the app order
 /// (right), each with its caption and its ⌘ key.
 private struct AppsStrip: View {
     let model: LaunchpadJoin
@@ -214,10 +214,14 @@ private struct TileColumn: View {
                         }
                     }
                     .padding(.bottom, Space.sm)
-                Text(found ? client.rawValue : copy.notFound(client.rawValue))
+                Text(client.rawValue)
                     .font(found ? AgentFont.captionMedium : AgentFont.caption)
                     .foregroundStyle(found ? .primary : .secondary)
                     .lineLimit(1)
+                Text(LaunchpadCopy.Apps.notFound)
+                    .font(AgentFont.caption)
+                    .foregroundStyle(.secondary)
+                    .opacity(found ? 0 : 1)
                 KeyCombo(shortcut: shortcut)
                     .opacity(model.isEditable ? 1 : Opacity.inactive)
                     .padding(.top, Space.sm)

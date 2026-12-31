@@ -116,6 +116,18 @@ public struct ProjectFileDescriptor: Identifiable, Hashable, Codable, Sendable {
             relativePath: ".gemini/extensions", title: "Gemini project extensions", client: .gemini, role: .plugins,
             sharing: .committed, isDirectory: true),
         ProjectFileDescriptor(
+            relativePath: ".grok/config.toml", title: "Grok Build settings and MCP servers", client: .grok, role: .settings,
+            sharing: .committed),
+        ProjectFileDescriptor(
+            relativePath: ".grok/skills", title: "Grok Build project skills", client: .grok, role: .skills, sharing: .committed,
+            isDirectory: true),
+        ProjectFileDescriptor(
+            relativePath: ".grok/plugins", title: "Grok Build project plugins", client: .grok, role: .plugins, sharing: .committed,
+            isDirectory: true),
+        ProjectFileDescriptor(
+            relativePath: ".agents/mcp_config.json", title: "Antigravity project MCP servers", client: .antigravity, role: .mcpDefinitions,
+            sharing: .committed),
+        ProjectFileDescriptor(
             relativePath: ".kiro/settings/mcp.json", title: "Kiro project MCP servers", client: .kiro, role: .mcpDefinitions,
             sharing: .committed),
         ProjectFileDescriptor(
@@ -126,7 +138,7 @@ public struct ProjectFileDescriptor: Identifiable, Hashable, Codable, Sendable {
     /// Client folders searched for additional `*.local.*` files. Anything named
     /// that way is machine-local by convention even when Agent Tooling has
     /// never heard of the specific file.
-    public static let localFileSearchRoots = [".claude", ".codex", ".gemini", ".agents", ".kiro"]
+    public static let localFileSearchRoots = [".claude", ".codex", ".gemini", ".agents", ".kiro", ".grok"]
 }
 
 public struct ProjectFilePresence: Identifiable, Hashable, Codable, Sendable {
@@ -650,6 +662,8 @@ public enum ProjectDiscovery {
         case ".claude": .claude
         case ".codex", ".agents": .codex
         case ".gemini": .gemini
+        case ".grok": .grok
+        case ".kiro": .kiro
         default: nil
         }
     }
@@ -749,6 +763,10 @@ public enum ProjectDiscovery {
         var identifiers = Set<String>()
         if let data = contents.data(using: .utf8), let root = try? JSONSerialization.jsonObject(with: data) {
             collectKeys(in: root, under: ["enabledPlugins"], into: &identifiers)
+        }
+        if descriptor.client == .grok && descriptor.relativePath.hasSuffix(".toml") {
+            let config = LocalToolConfiguration.read(contents, source: "Project", client: .grok, toml: true)
+            identifiers.formUnion(config.plugins.filter(\.value).keys)
         }
         for table in TOMLTableScanner.tablePaths(in: contents) {
             guard table.count == 2, table[0] == "plugins" else { continue }

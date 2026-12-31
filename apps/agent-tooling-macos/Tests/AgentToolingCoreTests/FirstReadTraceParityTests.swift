@@ -108,8 +108,8 @@ struct FirstReadTraceParityTests {
 
         let read = try await TracedFirstRead.make(world, chosen: Set(ClientKind.allCases), projects: true)
 
-        #expect(read.manifest.placeCount == 17)
-        #expect(read.manifest.commandCount == 10)
+        #expect(read.manifest.placeCount == 25)
+        #expect(read.manifest.commandCount == 15)
         #expect(read.unlistedPlaces.isEmpty, "not listed before: \(read.unlistedPlaces.map(\.path))")
         #expect(read.untouchedLines.isEmpty, "listed but never read: \(read.untouchedLines)")
         #expect(read.ranCommands == read.listedCommands)

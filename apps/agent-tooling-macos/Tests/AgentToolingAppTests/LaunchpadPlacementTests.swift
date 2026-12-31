@@ -41,7 +41,7 @@ struct LaunchpadPlacementTests {
         #expect(
             placement.libraryCaption
                 == "GitHub, Linear and Sentry stay as their apps manage them. Webapp Testing can be placed once you make it yours.")
-        #expect(placement.appCaptions == ["Kiro CLI is off on this Mac, so it has no column."])
+        #expect(placement.appCaptions == ["Kiro CLI, Grok Build and Antigravity CLI are off on this Mac, so they have no columns."])
         #expect(placement.projects.isEmpty)
         #expect(!placement.hasOtherMacs)
     }
@@ -137,7 +137,8 @@ struct LaunchpadPlacementTests {
         #expect(placement.apps == [.codex, .claude, .gemini])
         #expect(
             placement.appCaptions == [
-                "Kiro CLI was not checked, so it has no column yet. Place things there after the next check."
+                "Grok Build and Antigravity CLI are off on this Mac, so they have no columns.",
+                "Kiro CLI was not checked, so it has no column yet. Place things there after the next check.",
             ])
         #expect(placement.cells.keys.allSatisfy { $0.app != .kiro })
     }

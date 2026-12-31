@@ -14,6 +14,8 @@ public enum TargetSurfaceCapability {
         case .codexCLI: .codex
         case .geminiCLI: .gemini
         case .kiroCLI: .kiro
+        case .grokBuild: .grok
+        case .antigravityCLI: .antigravity
         case .claudeDesktop, .claudeCloud, .codexDesktop, .codexCloud,
             .geminiIDE, .geminiCloud:
             nil
@@ -30,22 +32,16 @@ public enum TargetSurfaceCapability {
 
     /// A managed connection is a native command, so a surface qualifies only
     /// when `MCPClientCommand` has a verified command shape for its client.
-    /// Every current CLI does — Claude, Codex, Gemini and Kiro all have shapes
-    /// verified against a real release in `MCPClientCommand` — so this is the
-    /// full set of CLI clients today; the switch is exhaustive over `ClientKind`
-    /// so a future client with no shape must be classified here on purpose
-    /// rather than inherited by accident.
+    /// Keep the switch exhaustive so a new client must explicitly opt in.
     public static func managedMCPClient(for surface: TargetSurface) -> ClientKind? {
         guard let client = cliClient(for: surface) else { return nil }
         switch client {
-        case .claude, .codex, .gemini, .kiro: return client
+        case .claude, .codex, .gemini, .kiro, .grok, .antigravity: return client
         }
     }
 
     /// A native package install is a command this Mac must have written down.
-    /// Only a client whose install command the register holds qualifies, so
-    /// Gemini and Kiro — present as clients but with no recorded command — are
-    /// refused here even though they can carry skills.
+    /// Installing packages is independent of discovering them or placing a skill.
     public static func nativePluginClient(for surface: TargetSurface) -> ClientKind? {
         guard let client = cliClient(for: surface),
             NativePluginInstallRegister.supportsClient(client)

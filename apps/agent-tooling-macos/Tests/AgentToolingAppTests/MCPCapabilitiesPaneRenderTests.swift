@@ -56,7 +56,7 @@ struct MCPCapabilitiesPaneRenderTests {
         capabilities.observe(toolNames: ["alpha", "beta", "gamma", "delta"], serverID: "fixture")
         capabilities.setEnabled(false, tool: "delta", serverID: "fixture")
 
-        #expect(capabilities.summary(for: "fixture") == "3/4 enabled")
+        #expect(capabilities.summary(for: "fixture") == "3/4 selected")
         #expect(capabilities.isEnabled(tool: "delta", serverID: "fixture") == false)
         #expect(capabilities.lastError == nil)
 
@@ -69,7 +69,7 @@ struct MCPCapabilitiesPaneRenderTests {
         // A second model over the same workspace sees the same recorded intent.
         let reopened = MCPCapabilityModel()
         reopened.activate(workspaceRoot: root)
-        #expect(reopened.summary(for: "fixture") == "3/4 enabled")
+        #expect(reopened.summary(for: "fixture") == "3/4 selected")
     }
 
     @Test func theRunFormForADestructiveToolRendersItsWarningAndResult() {

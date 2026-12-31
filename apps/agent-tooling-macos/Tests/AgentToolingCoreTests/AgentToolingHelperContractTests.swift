@@ -24,7 +24,15 @@ struct AgentToolingHelperContractTests {
             ])
         #expect(
             AgentToolingConnection.previewArguments(client: .gemini, helperPath: Self.helper) == [
+                "mcp", "add", "--scope", "user", "--transport", "stdio", "agent-tooling", Self.helper,
+            ])
+        #expect(
+            AgentToolingConnection.previewArguments(client: .grok, helperPath: Self.helper) == [
                 "mcp", "add", "--scope", "user", "--transport", "stdio", "agent-tooling", "--", Self.helper,
+            ])
+        #expect(
+            AgentToolingConnection.previewArguments(client: .antigravity, helperPath: Self.helper) == [
+                "mcp", "add", "--type", "stdio", "agent-tooling", "--", Self.helper,
             ])
         #expect(
             AgentToolingConnection.previewArguments(client: .kiro, helperPath: Self.helper) == [
@@ -40,6 +48,7 @@ struct AgentToolingHelperContractTests {
         #expect(
             AgentToolingConnection.states(observations: [], helperPath: Self.helper) == [
                 .codex: .notChecked, .claude: .notChecked, .gemini: .notChecked, .kiro: .notChecked,
+                .grok: .notChecked, .antigravity: .notChecked,
             ])
     }
 

@@ -50,6 +50,8 @@ final class LaunchpadFlow {
     /// Where the review's Continue goes; nil for the step after the one it
     /// was opened on.
     private(set) var reviewReturn: LaunchpadStep?
+    /// The welcome review is local to this presentation and never chooses a library.
+    var reviewingAccess = false
     /// FooterConfirm is up in place of the footer's clusters.
     private(set) var isConfirmingLeave = false
     /// A plain ↩ reached a screen where only ⌘↩ acts: "Press ⌘↩ to install".
@@ -194,7 +196,7 @@ final class LaunchpadFlow {
 
     /// Welcome's fork: Start here or Join.
     func choosePath(_ chosen: LaunchpadPath) {
-        guard step == .welcome, !isPostCommit, chosen != .rerun else { return }
+        guard step == .welcome, !reviewingAccess, !isPostCommit, chosen != .rerun else { return }
         path = chosen
         advance()
     }

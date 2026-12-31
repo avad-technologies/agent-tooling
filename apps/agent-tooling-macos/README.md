@@ -1,8 +1,10 @@
 # Agent Tooling for macOS
 
 Agent Tooling manages a local library of skills, plugins, and MCP connections
-for Codex, Claude Code, Gemini CLI, and Kiro CLI. It is built with SwiftUI and
-stores its workspace in SQLite.
+for Codex, Claude Code, Gemini CLI, Kiro CLI, Grok Build, and Antigravity CLI.
+It is built with SwiftUI and stores its workspace in SQLite. Grok Build,
+Antigravity CLI, the expanded Gemini support and Apps → Access are available
+in source builds and have not shipped in the 0.1.0 preview.
 
 [Overview and screenshots](../../README.md) ·
 [Compatibility](../../docs/compatibility.md) ·
@@ -63,12 +65,37 @@ An unknown source stays unknown until you link it.
 |---|---|
 | Codex | Native plugin commands, supported skill folders, and user-scoped MCP commands. Project MCP placement requires manual review. |
 | Claude Code | Native plugin and MCP commands, supported skill folders, and reviewed settings edits. |
-| Gemini CLI | Skills packaged as extensions and linked with the native CLI. Restart the client to load changes. |
+| Gemini CLI | Skill folders, extension inventory, persistent server switches and native user/project MCP commands. |
 | Kiro CLI | Standard skill folders and native MCP add/remove commands. |
+| Grok Build | Skill folders, plugin inventory and native user/project MCP commands through `grok`. |
+| Antigravity CLI | Skill folders, plugin inventory and user MCP commands through `agy`. Project MCP files are for review. |
 
 Availability depends on the installed client and its supported commands. An
 installation record does not prove authentication or successful use in a live
 session. See [compatibility](../../docs/compatibility.md).
+
+## Review tool access
+
+On a new Mac, choose **Review tool access before setup…** on the welcome
+screen. You can inspect this Mac without choosing a library or sharing one.
+After setup, use **Apps → Access** or `agent-tooling://access`. Choose **Scope**
+to include a project, check Grok's Claude and Cursor sources, select a T3 home
+or restrict the check to the coding apps you manage.
+**Check this Mac** reads local settings without starting clients or servers.
+The T3 view separates its own global and project definitions from registrations
+in each coding app. Select a source to inspect its switches. Companion
+views separate local preferences, declared privacy requests, related
+account observations and your own dated checks. Review the original app for
+current grants.
+
+The bundled CLI can produce a local report without opening the app.
+
+```sh
+"/Applications/Agent Tooling.app/Contents/Helpers/agent-tooling" access --json
+```
+
+See [tool access and T3 Code](../../docs/tool-access.md) for file locations,
+scope, privacy, multi-Mac rollout and connector checks.
 
 ## Updates, projects, and sync
 
@@ -194,11 +221,13 @@ public downloads use the [signed release workflow](../../docs/macos-app-release.
 ## Documentation screenshots
 
 Run `./scripts/capture-screenshots.sh` from this directory to capture Home,
-Library, and setup into the repository's `docs/images/` folder. The app's real
+Library, setup and Access into the repository's `docs/images/` folder. The app's real
 SwiftUI views use temporary test workspaces and
 stub services, with no real accounts or client commands. The script briefly
 opens sample windows and requires Screen Recording access. Captures include
-only those windows; image metadata is removed before saving.
+only those windows. The tests remove image metadata before saving.
+For just the standalone Access view, use `./scripts/capture-screenshots.sh --access-only`.
+It renders a synthetic view directly without requiring Screen Recording access.
 
 ## License
 

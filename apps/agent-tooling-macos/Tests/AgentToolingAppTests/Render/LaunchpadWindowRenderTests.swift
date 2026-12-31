@@ -208,6 +208,39 @@ struct LaunchpadWindowRenderTests {
         #expect(window.delegate === delegate)
     }
 
+    @Test func movingTheStageStopsObservingTheDetachedWindow() {
+        let probe = ConfiguratorProbe()
+        let host = NSHostingView(rootView: ConfiguratorHost(probe: probe, role: .setup))
+        let first = Self.window(WindowSize.stage)
+        let second = Self.window(WindowSize.stage)
+        first.contentView = host
+        first.orderFrontRegardless()
+        defer { first.orderOut(nil) }
+        Self.settle(first)
+        let center = NotificationCenter.default
+        center.post(name: NSWindow.didBecomeKeyNotification, object: first)
+        #expect(probe.keys.last == true)
+
+        first.contentView = nil
+        probe.tick += 1
+        let detachedCount = probe.keys.count
+        center.post(name: NSWindow.didBecomeKeyNotification, object: first)
+        center.post(name: NSWindow.willCloseNotification, object: first)
+        #expect(probe.keys.count == detachedCount)
+        #expect(probe.closed == 0)
+
+        second.contentView = host
+        second.orderFrontRegardless()
+        defer { second.orderOut(nil) }
+        Self.settle(second)
+        center.post(name: NSWindow.didBecomeKeyNotification, object: second)
+        #expect(probe.keys.last == true)
+        center.post(name: NSWindow.willCloseNotification, object: first)
+        #expect(probe.closed == 0)
+        center.post(name: NSWindow.willCloseNotification, object: second)
+        #expect(probe.closed == 1)
+    }
+
     /// The main window's root hands the launch its opener as it appears, on a
     /// launch that never showed the stage, so a Dock click opens the main
     /// window again once the person has closed it.
@@ -308,6 +341,7 @@ struct LaunchpadWindowRenderTests {
 private final class ConfiguratorProbe {
     var tick = 0
     var closes = 0
+    var closed = 0
     var keys: [Bool] = []
 }
 
@@ -322,7 +356,8 @@ private struct ConfiguratorHost: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
                 WindowConfigurator(
-                    role: role, onCloseButton: { probe.closes += 1 }, onKeyChange: { probe.keys.append($0) }))
+                    role: role, onCloseButton: { probe.closes += 1 }, onKeyChange: { probe.keys.append($0) },
+                    onWindowClosed: { probe.closed += 1 }))
     }
 }
 
