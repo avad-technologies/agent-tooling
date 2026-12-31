@@ -2,13 +2,10 @@ import AgentToolingCore
 import SwiftUI
 
 /// The poster Before you start and Welcome open on: no well, the stage ground
-/// itself, with Agent Tooling's mark as the one lit object over the four
-/// places its apps will stand in.
+/// itself, with Agent Tooling's mark above one place per coding client.
 ///
-/// The places sit exactly where Your apps lights its tiles (x 136 / 332 /
-/// 528 / 724, y 170), so the next screen lights them where they wait. They are
-/// empty plates, never the not-found ring: nothing has been looked for yet.
-/// VoiceOver reads the mark as "Agent Tooling" and the places as one image.
+/// Neutral symbols identify the supported apps without showing badges or
+/// claiming a detection. The next screen keeps the same column for each.
 struct StagePoster: View {
     /// Slide the mark's knobs in, and fade the places in after them.
     var animates = false
@@ -23,13 +20,16 @@ struct StagePoster: View {
                 .offset(y: StageLayout.Poster.markTop)
             HStack(spacing: StageLayout.Well.columnGap) {
                 ForEach(Array(ClientKind.allCases.enumerated()), id: \.element) { index, client in
-                    StageAgentTile(client: client, state: .place)
-                        .frame(width: StageLayout.Well.column)
-                        .opacity(moving && !arrived ? 0 : 1)
-                        .animation(
-                            AgentMotion.selection.delay(
-                                AgentMotion.knobDelays[0] + AgentMotion.revealStagger * Double(index)),
-                            value: arrived)
+                    VStack(spacing: Space.sm) {
+                        StageAgentTile(client: client, state: .place)
+                        Text(client.rawValue).font(AgentFont.captionMedium).foregroundStyle(.secondary)
+                    }
+                    .frame(width: StageLayout.Well.column)
+                    .opacity(moving && !arrived ? 0 : 1)
+                    .animation(
+                        AgentMotion.selection.delay(
+                            AgentMotion.knobDelays[0] + AgentMotion.revealStagger * Double(index)),
+                        value: arrived)
                 }
             }
             .padding(.top, StageLayout.Poster.placesTop)

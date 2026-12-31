@@ -13,7 +13,12 @@ import {
   openAgentToolingRoute,
   userMessageForError,
 } from "./lib/agent-tooling";
-import { SkillProvider, SkillScope, SkillTarget } from "./lib/contracts";
+import {
+  SKILL_TARGETS,
+  SkillProvider,
+  SkillScope,
+  SkillTarget,
+} from "./lib/contracts";
 import {
   DEFAULT_SKILL_PROVIDER,
   isSkillProvider,
@@ -109,7 +114,7 @@ export default function CreateSkillDraftCommand() {
       <Form.Description
         text={`${providerTitle} will use Agent Tooling's Skill Creator workflow. Nothing is installed until you review and approve the draft in the desktop app.`}
       />
-      <Form.Description text="Only the assistant you choose writes the draft. Install destinations are optional targets for the portable skill after review; picking one does not ask that app to write it." />
+      <Form.Description text="Only the assistant you choose writes the draft. Choose where the portable skill should go after review." />
       <Form.TextArea
         id="instruction"
         title="Instruction"
@@ -172,17 +177,20 @@ export default function CreateSkillDraftCommand() {
         error={targetError}
         onChange={() => setTargetError(undefined)}
       >
-        <Form.TagPicker.Item value="codex" title="Codex" icon={Icon.Terminal} />
-        <Form.TagPicker.Item
-          value="claude-code"
-          title="Claude Code"
-          icon={Icon.Code}
-        />
-        <Form.TagPicker.Item
-          value="gemini"
-          title="Gemini CLI"
-          icon={Icon.Stars}
-        />
+        {Object.entries(SKILL_TARGETS).map(([value, title]) => (
+          <Form.TagPicker.Item
+            key={value}
+            value={value}
+            title={title}
+            icon={
+              value === "claude-code"
+                ? Icon.Code
+                : value === "gemini"
+                  ? Icon.Stars
+                  : Icon.Terminal
+            }
+          />
+        ))}
       </Form.TagPicker>
     </Form>
   );

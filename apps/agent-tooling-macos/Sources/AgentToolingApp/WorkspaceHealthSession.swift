@@ -97,6 +97,8 @@ final class WorkspaceHealthSession {
         if connected > 0 { parts.append("\(connected) connected") }
         let attention = entries.filter { $0.status.needsAttention }.count
         if attention > 0 { parts.append("\(attention) need\(attention == 1 ? "s" : "") attention") }
+        let configured = entries.filter { $0.status == .configured }.count
+        if configured > 0 { parts.append("\(configured) configured, untested") }
         let disabled = entries.filter { $0.status == .disabled }.count
         if disabled > 0 { parts.append("\(disabled) disabled") }
         let notConfigured = entries.filter { $0.status == .notConfigured }.count
@@ -252,7 +254,7 @@ extension ConnectionHealthStatus {
     var needsYou: Bool {
         switch self {
         case .needsAuthentication, .failed, .pendingApproval: true
-        case .connected, .disabled, .notConfigured, .unknown: false
+        case .connected, .configured, .disabled, .notConfigured, .unknown: false
         }
     }
 }

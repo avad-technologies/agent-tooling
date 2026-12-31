@@ -26,10 +26,10 @@ struct MCPCapabilityIntentTests {
         #expect(intent.summary == nil)
 
         intent.observe(toolNames: ["issues", "events", "projects", "releases"])
-        #expect(intent.summary == "4/4 enabled")
+        #expect(intent.summary == "4/4 selected")
 
         intent.setEnabled(false, tool: "releases")
-        #expect(intent.summary == "3/4 enabled")
+        #expect(intent.summary == "3/4 selected")
         #expect(intent.enabledCount == 3)
         #expect(intent.isEnabled("releases") == false)
         #expect(intent.isEnabled("issues"))
@@ -45,19 +45,19 @@ struct MCPCapabilityIntentTests {
         intent.setEnabled(false, tool: "a")
         intent.setEnabled(true, tool: "a")
         #expect(intent.hasDecisions == false)
-        #expect(intent.summary == "2/2 enabled")
+        #expect(intent.summary == "2/2 selected")
     }
 
     @Test func aDecisionAboutAToolTheServerNoLongerOffersIsForgotten() {
         var intent = MCPCapabilityIntent(serverID: "sentry")
         intent.observe(toolNames: ["a", "b", "c"])
         intent.setEnabled(false, tool: "c")
-        #expect(intent.summary == "2/3 enabled")
+        #expect(intent.summary == "2/3 selected")
 
         intent.observe(toolNames: ["a", "b"])
 
         #expect(intent.disabledToolNames.isEmpty)
-        #expect(intent.summary == "2/2 enabled")
+        #expect(intent.summary == "2/2 selected")
     }
 
     @Test func toolNamesAreBoundedAndDeduplicated() {
@@ -94,9 +94,9 @@ struct MCPCapabilityIntentTests {
 
         #expect(reloaded.version == MCPCapabilityIntentRecord.currentVersion)
         #expect(reloaded.servers.map(\.serverID) == ["linear", "sentry"])
-        #expect(reloaded.intent(for: "sentry")?.summary == "3/4 enabled")
+        #expect(reloaded.intent(for: "sentry")?.summary == "3/4 selected")
         #expect(reloaded.intent(for: "sentry")?.disabledToolNames == ["releases"])
-        #expect(reloaded.intent(for: "linear")?.summary == "1/1 enabled")
+        #expect(reloaded.intent(for: "linear")?.summary == "1/1 selected")
         #expect(reloaded.intent(for: "missing") == nil)
     }
 
@@ -162,7 +162,7 @@ struct MCPCapabilityIntentTests {
     @Test func theEnforcementNoticeSaysExactlyWhatTheSettingDoes() {
         let notice = MCPCapabilityIntent.enforcementNotice
 
-        #expect(notice.contains("not an enforced restriction"))
+        #expect(notice.contains("selections record your preferences"))
         #expect(notice.contains("does not write a per-tool rule into any client"))
     }
 }

@@ -88,7 +88,7 @@ struct LaunchpadEndToEndTests {
         #expect(summary.subtitle == "Juniper · Saturday, October 17 · Run setup again from Settings › General.")
         #expect(
             summary.happened.map { EndToEndStage.plain($0.text) } == [
-                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · Kiro CLI not found",
+                "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI 0.38.2 · 3 not found",
                 "12 tools in your library (9 entries) · 2 are now yours: Release Notes, Frontend Design",
                 "4 changes installed in 2 apps · 1 left alone (Frontend Design in Codex)",
                 "Agent Tooling connected to Codex and Claude Code",
@@ -271,7 +271,7 @@ struct LaunchpadEndToEndTests {
         #expect(flow.info.capsules == .init(reached: 3, total: 3))
         let summary = try await stage.done()
         let happened = summary.happened.map { EndToEndStage.plain($0.text) }
-        #expect(happened.first == "2 apps looked after: Codex 0.164.0, Claude Code 2.1.304 · Gemini CLI and Kiro CLI not found")
+        #expect(happened.first == "2 apps looked after: Codex 0.164.0, Claude Code 2.1.304 · 4 not found")
         #expect(happened.contains("5 changes installed in 2 apps"))
         #expect(happened.contains("Agent Tooling connected to Codex and Claude Code"))
         #expect(summary.leftForLater.map(\.title) == ["1 thing left on Checkup"])
@@ -700,6 +700,10 @@ extension LaunchpadFixture {
                 let data = try JSONSerialization.data(withJSONObject: listed, options: [.sortedKeys, .withoutEscapingSlashes])
                 replies[ClientExecutableLocator.executableName(for: .codex)]?[["mcp", "list", "--json"]] =
                     .standardOutput(String(decoding: data, as: UTF8.self) + "\n")
+            case .antigravity:
+                try endToEndMerge(into: ".gemini/config/mcp_config.json", server: name)
+            case .grok:
+                try home.plant(".grok/config.toml", "\n[mcp_servers.\(name)]\ncommand = \(helper)\nargs = []\n")
             case .kiro:
                 break
             }

@@ -226,7 +226,7 @@ public struct ClientHomeFixture: Sendable {
     private static func toolFolder(for client: ClientKind) -> String {
         switch client {
         case .claude: ".local/bin"
-        case .codex, .gemini, .kiro: ".npm-global/bin"
+        case .codex, .gemini, .kiro, .grok, .antigravity: ".npm-global/bin"
         }
     }
 
@@ -263,7 +263,7 @@ public struct ClientHomeFixture: Sendable {
             ]
         case .gemini:
             return [["--version"]: "0.38.2\n"]
-        case .kiro:
+        case .kiro, .grok, .antigravity:
             return [:]
         }
     }

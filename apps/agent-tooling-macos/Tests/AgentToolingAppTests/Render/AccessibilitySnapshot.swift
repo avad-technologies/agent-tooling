@@ -14,11 +14,11 @@ struct ShellAccessibilityElement {
 
 @MainActor
 func accessibilitySnapshot(_ view: some View) -> [ShellAccessibilityElement] {
-    // SwiftUI lazily creates its virtual elements when an accessibility
-    // client asks for the enhanced interface. This affects this test process
-    // only; no system preference or assistive technology is changed.
-    let application = NSApplication.shared
-    application.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+    AccessibilityProbe.whileRead { collectAccessibilitySnapshot(view) }
+}
+
+@MainActor
+private func collectAccessibilitySnapshot(_ view: some View) -> [ShellAccessibilityElement] {
     let host = NSHostingView(rootView: AnyView(view.frame(width: shellWindowSize.width, height: shellWindowSize.height)))
     host.frame = CGRect(origin: .zero, size: shellWindowSize)
     let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)

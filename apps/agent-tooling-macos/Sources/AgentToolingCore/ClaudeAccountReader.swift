@@ -400,6 +400,7 @@ public struct ClaudeAccountReader: Sendable {
         case .needsAuthentication: .init(tone: .attention, label: "Needs sign-in on claude.ai")
         case .failed: .init(tone: .attention, label: "Failed to connect")
         case .pendingApproval: .init(tone: .attention, label: "Waiting for approval")
+        case .configured: .init(tone: .neutral, label: "Configured")
         case .disabled: .init(tone: .off, label: "Off for one project")
         case .notConfigured: .init(tone: .neutral, label: "Not connected on claude.ai")
         case .unknown(let text): .init(tone: .neutral, label: text.isEmpty ? "Status unknown" : String(text.prefix(80)))

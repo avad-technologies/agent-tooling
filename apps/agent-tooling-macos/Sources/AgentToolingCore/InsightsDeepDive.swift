@@ -392,6 +392,8 @@ public struct InsightsDeepDiveService: Sendable {
             case "claude", "claude-code", "claude code": .claude
             case "codex": .codex
             case "kiro", "kiro-cli", "kiro cli": .kiro
+            case "grok", "grok-build", "grok build": .grok
+            case "agy", "antigravity", "antigravity cli": .antigravity
             default: nil
             }
         }

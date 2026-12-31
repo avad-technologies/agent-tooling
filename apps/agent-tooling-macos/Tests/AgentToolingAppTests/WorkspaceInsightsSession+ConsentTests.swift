@@ -12,7 +12,7 @@ import Testing
 @Suite("Insights consent", .serialized, .timeLimit(.minutes(5)))
 @MainActor
 struct WorkspaceInsightsSessionConsentTests {
-    private static let managed: [ClientKind] = [.codex, .claude, .gemini]
+    private static let managed: [ClientKind] = [.codex, .claude, .gemini, .grok, .antigravity]
     private static let diveOnly = AssistantRunConsent(weeklyReview: false, dailyDeepDive: true, localInsights: false)
     private static let localOnly = AssistantRunConsent(weeklyReview: false, dailyDeepDive: false, localInsights: true)
 
@@ -50,7 +50,7 @@ struct WorkspaceInsightsSessionConsentTests {
         #expect(!onReturn.diving, "the run returned after the dive, not beside it")
         #expect(onReturn.landed)
         #expect(services.deepDives == [.claude], "Claude Code is the assistant when it is managed")
-        #expect(services.scannedClients == [[.codex, .claude, .gemini]], "the managed apps, and only them")
+        #expect(services.scannedClients == [[.codex, .claude]], "only managed apps with history readers")
     }
 
     /// A day with only local insights allowed runs the keyword pass alone:
@@ -108,8 +108,8 @@ struct WorkspaceInsightsSessionConsentTests {
         #expect(Set(digests.map(\.client)) == [.codex, .claude])
         #expect(services.scannedClients == [[.codex, .claude]])
 
-        let none = await session.digestsForReview(clients: [.gemini])
-        #expect(none.isEmpty, "Gemini CLI keeps no history this app reads")
+        let none = await session.digestsForReview(clients: [.gemini, .grok, .antigravity])
+        #expect(none.isEmpty, "Managing these clients does not extend history access")
         #expect(services.scannedClients.count == 1, "and nothing was read for it")
     }
 

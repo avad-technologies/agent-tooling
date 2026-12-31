@@ -852,7 +852,7 @@ struct LaunchpadSampleWorldTests {
         #expect(Set(workspace.accounts.observations.keys) == [.chatGPT, .claude])
         #expect(fixture.savedRecord(for: workspace)?.cursor == .found)
         #expect(sample.outcomes.read?.looked.map(\.version) == ["0.164.0", "2.1.304", "0.38.2"])
-        #expect(sample.outcomes.read?.notFound == [.kiro])
+        #expect(sample.outcomes.read?.notFound == [.kiro, .grok, .antigravity])
         // D34: the stage audit asked no shell, scanned nothing and read no
         // account.
         #expect(fixture.observer.fullChecks == 0)

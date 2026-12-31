@@ -37,6 +37,8 @@ public enum ConnectionHealthStatus: Equatable, Sendable {
     case failed(detail: String)
     case pendingApproval
     case disabled
+    /// The listing confirms a saved registration, without contacting a server.
+    case configured
     case notConfigured
     case unknown(rawText: String)
 
@@ -44,7 +46,7 @@ public enum ConnectionHealthStatus: Equatable, Sendable {
     /// disabled and not-configured are settled; the rest are things to look at.
     public var needsAttention: Bool {
         switch self {
-        case .connected, .disabled, .notConfigured: false
+        case .connected, .configured, .disabled, .notConfigured: false
         case .needsAuthentication, .failed, .pendingApproval, .unknown: true
         }
     }
@@ -56,7 +58,7 @@ public enum ConnectionHealthStatus: Equatable, Sendable {
         case .connected: .healthy
         case .needsAuthentication, .pendingApproval, .unknown: .attention
         case .failed: .unavailable
-        case .disabled, .notConfigured: .pending
+        case .configured, .disabled, .notConfigured: .pending
         }
     }
 
@@ -67,7 +69,8 @@ public enum ConnectionHealthStatus: Equatable, Sendable {
         case .needsAuthentication: "Needs authentication"
         case .failed: "Failed to connect"
         case .pendingApproval: "Pending approval"
-        case .disabled: "Disabled for this project"
+        case .configured: "Configured · Not tested"
+        case .disabled: "Disabled"
         case .notConfigured: "Not configured"
         case .unknown: "Status unknown"
         }
@@ -187,7 +190,7 @@ public enum ConnectionHealthActionClassifier {
             return .reconnectOnly(guidance: Self.reconnectGuidance)
         case .pendingApproval:
             return .reconnectOnly(guidance: Self.approvalGuidance)
-        case .connected, .disabled, .notConfigured, .unknown:
+        case .connected, .configured, .disabled, .notConfigured, .unknown:
             return .none
         }
     }

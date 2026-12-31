@@ -1,7 +1,7 @@
 # Agent Tooling
 
 A native macOS app for managing skills, plugins, and MCP connections across
-**Codex, Claude Code, Gemini CLI, and Kiro CLI**.
+**Codex, Claude Code, Gemini CLI, Kiro CLI, Grok Build, and Antigravity CLI**.
 
 Keep a local library, choose where tools are installed, and review changes to
 your setup.
@@ -20,6 +20,10 @@ your setup.
 See [release notes and checksums](https://github.com/avad-technologies/agent-tooling/releases/tag/agent-tooling-app-v0.1.0)
 for validation details and preview limitations.
 
+**In source builds** you can also use Grok Build, Antigravity CLI, updated
+Gemini support and the [Apps → Access review](docs/tool-access.md).
+These changes are unreleased. The download above is still the 0.1.0 preview.
+
 Open `Agent-Tooling-arm64.dmg`, drag **Agent
 Tooling** into **Applications**, eject the DMG, and open the app. To update,
 quit Agent Tooling and replace it with the new version.
@@ -31,6 +35,9 @@ depend on each client's version; see [compatibility](docs/compatibility.md).
 
 - **Manage your library.** Browse tools, inspect their sources, and assign them
   to clients or projects. Native plugins stay together as packages.
+- **Trace tool access.** Compare T3 Code registrations with client settings.
+  Review saved permissions and check Claude Duet, Grok Bot, Dot, Gemini and
+  Antigravity separately from their coding clients.
 - **Review installations and updates.** Check conflicts and changes to existing
   files, track repository updates, and keep receipts and backups of app changes.
 - **Create skills and check your setup.** Edit skills locally, or use an
@@ -41,6 +48,9 @@ depend on each client's version; see [compatibility](docs/compatibility.md).
 ![Library: skills, sources, and app assignments](docs/images/app-library.png)
 
 ## Set up your Mac
+
+In source builds, choose **Review tool access before setup…** on the welcome
+screen to inspect this Mac before deciding to start or join a library.
 
 Guided setup lets you choose clients, review the locations Agent Tooling will
 read, and build a library from what it finds. Then choose tools to install,

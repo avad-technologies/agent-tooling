@@ -2,11 +2,11 @@ import AgentToolingCore
 import SwiftUI
 
 /// Decorative client tile. Missing apps use an empty socket; unchecked apps use
-/// an empty plate. Selection uses an accent ring and status uses a green check,
+/// a neutral symbol. Selection uses an accent ring and status uses a green check,
 /// never both. The containing screen supplies controls and accessible labels.
 struct StageAgentTile: View {
     enum State: Equatable, Sendable {
-        /// Nothing looked for yet: an empty plate.
+        /// A supported client, before checking whether it is installed.
         case place
         /// Found and managed: lit, the accent ring and check.
         case managed
@@ -42,6 +42,8 @@ struct StageAgentTile: View {
             surface
             if isLit {
                 ClientBrandIcon(client: client, size: compact ? Size.tile : Size.tileLarge)
+            } else if state == .place {
+                ClientBrandIcon(client: client, size: Size.tile).foregroundStyle(.secondary)
             } else if isAbsent {
                 if compact {
                     AbsentMark(size: Size.tile)

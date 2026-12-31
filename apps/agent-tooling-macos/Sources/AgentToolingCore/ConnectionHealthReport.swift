@@ -17,8 +17,48 @@ enum ConnectionHealthReport {
         case .claude: parseClaude(text)
         case .codex: parseNameFirstTable(text, client: .codex, unknownText: codexUnknownText)
         case .kiro: parseNameFirstTable(text, client: .kiro, unknownText: kiroUnknownText)
+        case .grok, .antigravity: configuredEntries(client: client, text: text) ?? []
         case .gemini: []
         }
+    }
+
+    /// These clients list saved configuration. Their output can contain full
+    /// command lines and headers, so retain only the validated name and state.
+    static func configuredEntries(client: ClientKind, text: String) -> [ConnectionHealthEntry]? {
+        var entries: [ConnectionHealthEntry] = []
+        var names = Set<String>()
+        if client == .grok {
+            guard let items = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]] else { return nil }
+            for item in items {
+                guard let raw = item["name"] as? String, let name = LocalToolConfiguration.identifier(raw),
+                    let enabled = LocalToolConfiguration.boolean(item["enabled"]),
+                    let scope = item["scope"] as? String, ["user", "project"].contains(scope), names.insert(name).inserted
+                else { return nil }
+                let source: ConnectionHealthSource = item["source"] != nil ? .unknown : (scope == "user" ? .user : .project)
+                entries.append(savedEntry(client: client, name: name, source: source, enabled: enabled))
+            }
+        } else if client == .antigravity {
+            let lines = text.split(whereSeparator: \.isNewline)
+            if text.trimmingCharacters(in: .whitespacesAndNewlines) == "No MCP servers configured." { return [] }
+            guard lines.first?.split(whereSeparator: \.isWhitespace) == ["NAME", "TYPE", "STATUS", "COMMAND/URL"] else { return nil }
+            for line in lines.dropFirst() {
+                let fields = line.split(maxSplits: 3, whereSeparator: \.isWhitespace)
+                guard fields.count == 4, let name = LocalToolConfiguration.identifier(String(fields[0])),
+                    ["stdio", "http", "sse"].contains(fields[1]), ["enabled", "disabled"].contains(fields[2]),
+                    names.insert(name).inserted
+                else { return nil }
+                entries.append(savedEntry(client: client, name: name, source: .unknown, enabled: fields[2] == "enabled"))
+            }
+        } else {
+            return nil
+        }
+        return entries
+    }
+
+    static func savedEntry(client: ClientKind, name: String, source: ConnectionHealthSource, enabled: Bool) -> ConnectionHealthEntry {
+        ConnectionHealthEntry(
+            client: client, name: name, displayName: name, source: source, status: enabled ? .configured : .disabled,
+            summary: enabled ? "Listed in settings. Connection not tested." : "Off in settings.", rawLine: name)
     }
 
     private static let codexUnknownText = "Codex does not report connection health in its listing."
@@ -89,7 +129,7 @@ enum ConnectionHealthReport {
             source: source,
             status: status,
             summary: SensitiveValueRedactor.redact(summary),
-            rawLine: rawLine)
+            rawLine: SensitiveValueRedactor.redact(rawLine))
     }
 
     /// Maps the words after the glyph to a state. The glyphs are matched by the
@@ -98,6 +138,7 @@ enum ConnectionHealthReport {
     /// tail is kept verbatim as `.unknown`.
     private static func claudeStatus(from statusText: String) -> ConnectionHealthStatus {
         let lowered = statusText.lowercased()
+        if lowered.contains("disconnected") || lowered.contains("not connected") { return .failed(detail: "Disconnected") }
         if lowered.contains("connected") { return .connected }
         if lowered.contains("needs authentication") { return .needsAuthentication }
         if lowered.contains("pending approval") { return .pendingApproval }
@@ -174,6 +215,9 @@ enum ConnectionHealthReport {
 
     private static func codexEntry(name: String, fields: [String: Any]) -> ConnectionHealthEntry? {
         guard !name.isEmpty else { return nil }
+        if LocalToolConfiguration.boolean(fields["enabled"]) == false {
+            return savedEntry(client: .codex, name: name, source: .unknown, enabled: false)
+        }
         let url = (fields["url"] as? String).map { $0 }
         let command = fields["command"] as? String
         let args = (fields["args"] as? [String])?.joined(separator: " ")
@@ -215,7 +259,7 @@ enum ConnectionHealthReport {
                     source: .unknown,
                     status: .unknown(rawText: unknownText),
                     summary: SensitiveValueRedactor.redact(summary),
-                    rawLine: String(rawLine))
+                    rawLine: SensitiveValueRedactor.redact(String(rawLine)))
             }
     }
 

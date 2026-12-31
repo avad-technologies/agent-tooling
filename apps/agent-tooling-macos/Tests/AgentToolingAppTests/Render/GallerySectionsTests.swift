@@ -25,6 +25,7 @@ struct GallerySectionsTests {
         (.presets, "Library · Presets", "Sources/AgentToolingApp/PresetsView.swift"),
         (.insights, "Insights", "Sources/AgentToolingApp/InsightsView.swift"),
         (.syncCenter, "Apps · Clients", "Sources/AgentToolingApp/Sections/ClientsSection.swift"),
+        (.access, "Apps · Access", "Sources/AgentToolingApp/ToolAccessView.swift"),
         (.accounts, "Apps · Accounts", "Sources/AgentToolingApp/AccountsView.swift"),
         (.checkup, "Apps · Checkup", "Sources/AgentToolingApp/CheckupView.swift"),
         (.appSettings, "Apps · App settings", "Sources/AgentToolingApp/EffectiveSettingsView.swift"),
@@ -45,7 +46,7 @@ struct GallerySectionsTests {
         // fixture already wires, so it takes the plain fixture.
         let fixture: ShellRenderFixture
         switch section {
-        case .accounts:
+        case .accounts, .access:
             fixture = try await ShellRenderFixture(
                 accountReader: ShellRenderFixture.galleryAccountReader())
         case .checkup:
@@ -62,9 +63,10 @@ struct GallerySectionsTests {
     /// Reads the sessions a screen loads before it is captured, so a screen is
     /// never shot on its first loading frame. Accounts reads its scripted
     /// accounts; every section refreshes the sessions the shared fixture wires.
-    private func prepare(_ fixture: ShellRenderFixture, for section: AppSection) async {
+    private func prepare(_ fixture: ShellRenderFixture, for section: AppSection) async throws {
         await fixture.refreshForGallery()
-        if section == .accounts { await fixture.readAccountsForGallery() }
+        if section == .accounts || section == .access { await fixture.readAccountsForGallery() }
+        if section == .access { try await fixture.populateToolAccess() }
     }
 
     @Test func everySectionAtStandardSizeLightAndDark() async throws {
@@ -74,7 +76,7 @@ struct GallerySectionsTests {
                 fixture.remove()
                 preferences.remove()
             }
-            await prepare(fixture, for: entry.section)
+            try await prepare(fixture, for: entry.section)
             for appearance in [RenderAppearance.light, .dark] {
                 try galleryShellSnapshot(
                     renderShell(entry.section, fixture: fixture, size: GallerySize.standard)
@@ -94,7 +96,7 @@ struct GallerySectionsTests {
                 fixture.remove()
                 preferences.remove()
             }
-            await prepare(fixture, for: entry.section)
+            try await prepare(fixture, for: entry.section)
             try galleryShellSnapshot(
                 renderShell(entry.section, fixture: fixture, size: GallerySize.minimum)
                     .environment(\.skillContentService, StubSkillContentService())

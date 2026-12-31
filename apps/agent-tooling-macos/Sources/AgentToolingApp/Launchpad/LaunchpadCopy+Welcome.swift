@@ -17,6 +17,8 @@ extension LaunchpadCopy.Welcome {
     /// The one fact the app cannot undo, under the rows.
     static let footnote = "A Mac that starts its own library cannot join another later."
 
+    static let reviewAccess = "Review tool access before setup…"
+
     /// The line under it: this copy's version.
     static func version(_ number: String) -> String {
         "Agent Tooling \(number)"

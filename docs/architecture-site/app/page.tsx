@@ -12,13 +12,65 @@ const clients = [
   },
   {
     name: "Gemini CLI",
-    description: "Skills packaged as extensions and linked through the native CLI.",
+    description: "Skills, extension inventory, saved server switches, and user or project MCP connections.",
   },
   {
     name: "Kiro CLI",
     description: "Standard skill folders and native MCP connection commands.",
   },
+  {
+    name: "Grok Build",
+    description: "Skill folders, plugin inventory, and user or project MCP connections through grok.",
+  },
+  {
+    name: "Antigravity CLI",
+    description: "Skill folders, plugin inventory, and user MCP connections through agy.",
+  },
 ];
+
+const sources = [
+  {
+    name: "T3 Code",
+    state: "No registration",
+    detail: "T3 has no copy of this server. A coding app can still load it from its own settings.",
+  },
+  {
+    name: "Claude Code",
+    state: "On",
+    detail: "Claude has a saved definition. Check the session to see whether the server connected and which tools it offers.",
+  },
+  {
+    name: "Grok Build",
+    state: "Source only",
+    detail: "Grok can inherit a definition from Claude or Cursor. Inspect Grok’s configuration to see which source it chose.",
+  },
+  {
+    name: "Account access",
+    state: "Check in app",
+    detail: "Review the connector’s grants and approval rules with the provider. Signing in on one Mac does not confirm access on another.",
+  },
+];
+
+function SourceExample() {
+  return (
+    <aside className="source-example" aria-labelledby="example-title">
+      <div className="example-heading">
+        <h2 id="example-title">One server, several sources</h2>
+        <p>Sample settings for the <code>docs</code> MCP server</p>
+      </div>
+      {sources.map(({ name, state, detail }, index) => (
+        <details name="source" key={name} open={index === 0}>
+          <summary>
+            <span>{name}</span>
+            <span className="example-state">{state}</span>
+          </summary>
+          <p>{detail}</p>
+        </details>
+      ))}
+      <a href="#access">How to check this Mac <span aria-hidden="true">↓</span></a>
+    </aside>
+  );
+}
 
 const steps = [
   {
@@ -47,6 +99,7 @@ export default function Home() {
         <a className="wordmark" href="#">Agent Tooling</a>
         <nav aria-label="Main navigation">
           <a href="#features">Features</a>
+          <a href="#access">Access</a>
           <a href="#privacy">Your data</a>
           <a href={`${docs}/README.md`}>Documentation</a>
           <a href={repository}>GitHub</a>
@@ -55,20 +108,24 @@ export default function Home() {
 
       <main id="main">
         <section className="hero" aria-labelledby="title">
-          <p className="eyebrow">Native macOS app · Apple Silicon · macOS 26+</p>
-          <h1 id="title">Your agent tools,<br />in one library.</h1>
-          <p className="lead">
-            Manage skills, plugins, and MCP connections across Codex, Claude Code,
-            Gemini CLI, and Kiro CLI. Choose where each tool belongs and review
-            changes to your setup.
-          </p>
-          <div className="actions">
-            <a className="button" href={`${repository}/releases`}>View releases</a>
-            <a className="button secondary" href={`${repository}#build-from-source`}>Build from source</a>
+          <div className="hero-copy">
+            <p className="eyebrow">Native macOS app · Apple Silicon · macOS 26+</p>
+            <h1 id="title">Your agent tools,<br />in one library.</h1>
+            <p className="lead">
+              See where your coding apps get their skills, plugins, and MCP
+              connections. Choose which projects can use each tool and review
+              changes before you install them.
+            </p>
+            <div className="actions">
+              <a className="button" href={`${repository}/releases`}>View releases</a>
+              <a className="button secondary" href={`${repository}#build-from-source`}>Build from source</a>
+            </div>
+            <p className="release-note">
+              Signed and notarized 0.1.0 preview available for Apple Silicon and macOS 26 or later.
+              The access review is in the source build.
+            </p>
           </div>
-          <p className="release-note">
-            Signed and notarized 0.1.0 preview available for Apple Silicon and macOS 26 or later.
-          </p>
+          <SourceExample />
         </section>
 
         <section id="features" aria-labelledby="features-title">
@@ -90,7 +147,7 @@ export default function Home() {
               <h3>Keep tools current</h3>
               <p>
                 Follow repository sources and check for updates. Choose automatic
-                installation or review by tool type; modified copies wait for a decision.
+                installation or review by tool type. Modified copies wait for a decision.
               </p>
             </article>
             <article>
@@ -112,8 +169,8 @@ export default function Home() {
 
         <section aria-labelledby="clients-title">
           <div className="section-heading">
-            <p className="eyebrow">Supported clients</p>
-            <h2 id="clients-title">Native formats and installation paths.</h2>
+            <p className="eyebrow">In the current source build</p>
+            <h2 id="clients-title">Six coding clients, each with its own settings</h2>
           </div>
           <div className="client-grid">
             {clients.map((client) => (
@@ -124,10 +181,32 @@ export default function Home() {
             ))}
           </div>
           <p className="support-note">
-            Install and sign in to clients separately. Support depends on their
-            installed versions; an installation does not confirm authentication.
+            Install and sign in to clients separately. Grok Build, Antigravity CLI,
+            the updated Gemini integration, and Apps → Access are unreleased.
+            The 0.1.0 download predates these changes.
             See the <a href={`${docs}/compatibility.md`}>compatibility notes</a>.
           </p>
+        </section>
+
+        <section id="access" className="privacy" aria-labelledby="access-title">
+          <div>
+            <p className="eyebrow">Apps → Access</p>
+            <h2 id="access-title">Where did this tool come from?</h2>
+          </div>
+          <div className="privacy-copy">
+            <p>
+              On a new Mac, choose <strong>Review tool access before setup</strong>.
+              If you already have a library, open <strong>Apps → Access</strong>.
+              Choose a scope and select <strong>Check this Mac</strong>.
+            </p>
+            <p>
+              Compare T3 Code registrations with local client settings. Review Claude
+              Duet, Grok Bot, Dot, Gemini, and Antigravity separately. The check
+              starts no servers and makes no account requests. Verify current
+              grants in the provider’s app and macOS Privacy &amp; Security.
+            </p>
+            <a href={`${docs}/tool-access.md`}>Read the access guide →</a>
+          </div>
         </section>
 
         <section id="privacy" className="privacy" aria-labelledby="privacy-title">

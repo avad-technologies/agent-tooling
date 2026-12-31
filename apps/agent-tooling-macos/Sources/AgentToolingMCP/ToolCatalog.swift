@@ -89,7 +89,7 @@ enum ToolSchema {
 
     /// The coding agents a request may name, one per app Agent Tooling
     /// works with, in the app order.
-    static let targetNames = ["codex", "claude-code", "gemini", "kiro-cli"]
+    static let targetNames = ["codex", "claude-code", "gemini", "kiro-cli", "grok", "antigravity"]
 
     static var targets: JSONValue {
         .object([
@@ -127,10 +127,8 @@ enum ToolCatalog {
     static let serverName = "agent-tooling"
     static let serverVersion = "1.0.0"
 
-    /// Progressive disclosure: eight small read tools and five request tools,
-    /// each doing one nameable thing, rather than a handful of tools with a
-    /// mode parameter. A caller that only wants to look never touches a tool
-    /// that can write a row.
+    /// Separate entry points let a caller expose just the lookup tools
+    /// without granting access to the review queue writers.
     static let tools: [ToolDefinition] = readOnlyTools + reviewQueueTools
 
     static let readOnlyTools: [ToolDefinition] = [
@@ -139,7 +137,7 @@ enum ToolCatalog {
             tier: .readOnly,
             title: "Search the inventory",
             description: """
-                Search the skills, MCP servers and plugins Agent Tooling knows about, across Claude Code, Codex and Gemini CLI. \
+                Search the skills, MCP servers and plugins Agent Tooling knows about, across the coding clients you manage. \
                 Returns names, summaries, scopes and per-client status. Configuration file paths and secret values are never \
                 included.
                 """,
@@ -180,9 +178,9 @@ enum ToolCatalog {
             tier: .readOnly,
             title: "Get client status",
             description: """
-                Report what Agent Tooling last observed about each installed coding agent: whether it is present, its version, and \
-                how many skills, plugins and MCP servers it has. Reflects the last setup check run in the app; this tool starts no \
-                scan and runs no command. Configuration paths are omitted.
+                Report each coding app's last saved availability, version, skill, plugin and MCP counts. Health covers only \
+                managed commands. Missing checks are listed separately from unavailable commands. This tool starts no scan, \
+                runs no command and omits configuration paths.
                 """,
             inputSchema: ToolSchema.object(properties: [:])
         ),
@@ -267,7 +265,7 @@ enum ToolCatalog {
             inputSchema: ToolSchema.object(
                 properties: [
                     "screen": ToolSchema.enumeration(
-                        "Which screen the link should point at.",
+                        "Choose 'access' to review local permissions, T3 Code, desktop companions and client tools.",
                         values: ExternalAppSection.allCases.map(\.rawValue).sorted() + ["request"]
                     ),
                     "requestID": ToolSchema.uuid("Required when screen is 'request'."),

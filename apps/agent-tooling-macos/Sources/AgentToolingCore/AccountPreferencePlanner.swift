@@ -48,7 +48,7 @@ public struct AccountPreferencePlan: Hashable, Sendable {
     /// How many shared choices this Mac does not follow yet, held or not.
     public var outOfStep: Int { changes.count + held.count }
 
-    public var file: ClientConfigurationFile { ClientConfigurationFile.settings(for: provider.client) }
+    public var file: ClientConfigurationFile { provider.settingsFile }
 
     /// The reviewed plan that makes the changes. One step per edit, each a
     /// configuration edit the engine backs up before making.
@@ -168,7 +168,7 @@ public enum AccountPreferencePlanner {
         let fileSays = observation.fileValues[key]
         let notThisFile = Refusal(
             message:
-                "Another settings file turns this off on this Mac, not \(ClientConfigurationFile.settings(for: entry.provider.client).relativePath)."
+                "Another settings file turns this off on this Mac, not \(entry.provider.settingsFile.relativePath)."
         )
         switch entry.setting {
         case .skillSync:

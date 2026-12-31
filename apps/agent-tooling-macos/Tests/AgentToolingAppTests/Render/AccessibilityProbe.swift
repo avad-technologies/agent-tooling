@@ -101,7 +101,7 @@ final class AccessibilityProbe {
     /// SwiftUI exposes hosted elements. Checks selectors before KVC: an unknown key
     /// raises an Objective-C exception Swift cannot catch. Restores the switch after
     /// probing; unavailable selectors record an issue and skip enhancement.
-    private static func whileRead<Value>(_ read: () -> Value) -> Value {
+    static func whileRead<Value>(_ read: () -> Value) -> Value {
         let application = NSApplication.shared
         guard enhancedInterfaceSwitch.allSatisfy({ application.responds(to: $0) }) else {
             Issue.record("AXEnhancedUserInterface is not settable on this macOS")

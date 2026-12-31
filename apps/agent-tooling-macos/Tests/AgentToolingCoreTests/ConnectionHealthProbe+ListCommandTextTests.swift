@@ -12,6 +12,8 @@ struct ConnectionHealthListCommandTextTests {
         #expect(ConnectionHealthProbe.listCommandText(for: .codex) == "codex mcp list --json")
         #expect(ConnectionHealthProbe.listCommandText(for: .kiro) == "kiro-cli mcp list")
         #expect(ConnectionHealthProbe.listCommandText(for: .gemini) == nil)
+        #expect(ConnectionHealthProbe.listCommandText(for: .grok) == "grok mcp list --json")
+        #expect(ConnectionHealthProbe.listCommandText(for: .antigravity) == "agy mcp list")
     }
 
     /// The text is the probe's own command: the tool's name, then the
@@ -33,8 +35,8 @@ struct ConnectionHealthListCommandTextTests {
             runner: recorder, homeURL: URL(filePath: "/tmp/home"),
             locate: { client, _ in URL(filePath: "/opt/homebrew/bin/\(MCPClientCommand.executable(for: client))") })
 
-        _ = await probe.probe([.claude, .codex, .gemini, .kiro])
+        _ = await probe.probe(ClientKind.allCases)
 
-        #expect(recorder.commands == [ClientKind.claude, .codex, .kiro].compactMap(ConnectionHealthProbe.listCommandText(for:)))
+        #expect(recorder.commands == ClientKind.allCases.compactMap(ConnectionHealthProbe.listCommandText(for:)))
     }
 }

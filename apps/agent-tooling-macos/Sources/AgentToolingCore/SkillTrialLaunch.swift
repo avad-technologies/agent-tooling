@@ -20,14 +20,14 @@ public enum SkillTrialCommandShapes {
         case .claude: return ["/\(skillName)"]
         case .codex: return ["$\(unqualified(skillName))"]
         case .kiro: return ["chat", "/\(unqualified(skillName))"]
-        case .gemini: return nil
+        case .gemini, .grok, .antigravity: return nil
         }
     }
 
     public static func isSupported(_ client: ClientKind) -> Bool {
         switch client {
         case .claude, .codex, .kiro: true
-        case .gemini: false
+        case .gemini, .grok, .antigravity: false
         }
     }
 

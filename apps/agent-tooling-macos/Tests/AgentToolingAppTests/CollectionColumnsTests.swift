@@ -28,7 +28,7 @@ struct CollectionColumnsTests {
     func connectionsNameColumn() {
         expectWidth(CollectionColumns(width: 1_050, layout: .connections).name, 231)
         expectWidth(CollectionColumns(width: 2_000, layout: .connections).name, 240)
-        expectWidth(CollectionColumns(width: 800, layout: .connections).name, 704)
+        expectWidth(CollectionColumns(width: 800, layout: .connections).name, 662)
         expectWidth(CollectionColumns(width: 200, layout: .connections).name, 150)
     }
 
@@ -36,7 +36,7 @@ struct CollectionColumnsTests {
     func pluginsNameColumn() {
         expectWidth(CollectionColumns(width: 820, layout: .plugins).name, 229.6)
         expectWidth(CollectionColumns(width: 1_500, layout: .plugins).name, 300)
-        expectWidth(CollectionColumns(width: 600, layout: .plugins).name, 504)
+        expectWidth(CollectionColumns(width: 600, layout: .plugins).name, 462)
         expectWidth(CollectionColumns(width: 200, layout: .plugins).name, 160)
     }
 

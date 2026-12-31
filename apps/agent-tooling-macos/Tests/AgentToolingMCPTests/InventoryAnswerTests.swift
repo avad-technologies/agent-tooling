@@ -70,19 +70,7 @@ struct InventoryAnswerTests {
     @Test func receiptsAndObservationsComeFromTheSameStoreAsTheItems() throws {
         let harness = try MCPTestHarness(
             artifacts: [Self.skill("Release summary", "release-summary")],
-            observations: [
-                .init(
-                    surface: .codexCLI, installed: true, commandAvailable: true,
-                    version: "1.0.0",
-                    capabilities: .init(
-                        supportsPluginInstall: false, supportsProjectScope: true,
-                        supportsLocalMarketplace: false,
-                        supportsMCPAuthentication: false,
-                        supportsConnectorDiscovery: false,
-                        requiresNewSession: true, requiresRestart: false,
-                        supportsMachineReadableOutput: true),
-                    lastScannedAt: Date(timeIntervalSince1970: 1_700_000_000))
-            ],
+            observations: [Self.observation(.codexCLI)],
             receipts: [
                 .init(
                     planID: UUID(), kind: .installSkill, title: "Installed something",
@@ -95,6 +83,64 @@ struct InventoryAnswerTests {
         // Nothing is left for a second store to supply.
         #expect(try harness.callTool("get_client_status")["clients"]?.arrayValue?.count == 1)
         #expect(try harness.callTool("list_receipts")["receipts"]?.arrayValue?.count == 1)
+    }
+
+    @Test func anAbsentOptionalCLIStaysVisibleOutsideManagedHealth() throws {
+        let harness = try MCPTestHarness(
+            observations: [Self.observation(.codexCLI), Self.observation(.kiroCLI, available: false)],
+            chosenClients: [.codex])
+        try harness.initialize()
+        let report = try harness.callTool("get_client_status")
+        #expect(report["isHealthy"]?.boolValue == true)
+        #expect(report["isLiveScan"]?.boolValue == false)
+        #expect(report["managedTargets"]?.arrayValue == [.string("codexCLI")])
+        #expect(report["unobservedTargets"]?.arrayValue == [])
+        #expect(report["unavailableTargets"]?.arrayValue == [])
+        #expect(report["clients"]?.arrayValue?.compactMap { $0.objectValue?["managed"]?.boolValue } == [true, false])
+    }
+
+    @Test func uncheckedAndUnavailableManagedCommandsAreDistinct() throws {
+        let harness = try MCPTestHarness(
+            observations: [Self.observation(.geminiIDE), Self.observation(.grokBuild, available: false)],
+            chosenClients: [.gemini, .grok])
+        try harness.initialize()
+        let report = try harness.callTool("get_client_status")
+        #expect(report["isHealthy"]?.boolValue == false)
+        #expect(report["unobservedTargets"]?.arrayValue == [.string("geminiCLI")])
+        #expect(report["unavailableTargets"]?.arrayValue == [.string("grokBuild")])
+        #expect(report["clients"]?.arrayValue?.compactMap { $0.objectValue?["managed"]?.boolValue } == [false, true])
+    }
+
+    @Test func aNewSelectionNeedsItsFirstCheck() throws {
+        let harness = try MCPTestHarness(chosenClients: [.antigravity])
+        try harness.initialize()
+        let report = try harness.callTool("get_client_status")
+        #expect(report["isHealthy"]?.boolValue == false)
+        #expect(report["unavailableTargets"]?.arrayValue == [])
+        #expect(report["unobservedTargets"]?.arrayValue == [.string("antigravityCLI")])
+        #expect(report["lastScannedAt"] == .null)
+    }
+
+    @Test func noManagedClientsCannotProduceAnAllClear() throws {
+        let harness = try MCPTestHarness(observations: [Self.observation(.codexCLI)], chosenClients: [])
+        try harness.initialize()
+        let report = try harness.callTool("get_client_status")
+        #expect(report["managedTargets"]?.arrayValue == [])
+        #expect(report["isHealthy"]?.boolValue == false)
+    }
+
+    private static func observation(_ surface: TargetSurface, available: Bool = true) -> TargetObservation {
+        .init(
+            surface: surface, installed: true, commandAvailable: available,
+            version: "1.0.0",
+            capabilities: .init(
+                supportsPluginInstall: false, supportsProjectScope: true,
+                supportsLocalMarketplace: false,
+                supportsMCPAuthentication: false,
+                supportsConnectorDiscovery: false,
+                requiresNewSession: true, requiresRestart: false,
+                supportsMachineReadableOutput: true),
+            lastScannedAt: Date(timeIntervalSince1970: 1_700_000_000))
     }
 
     private static func skill(_ displayName: String, _ declaredName: String) -> ArtifactRecord {

@@ -41,7 +41,8 @@ struct OperationCommandPolicy: Sendable {
             }
         case "claude": try validateClaude(arguments)
         case "codex": try validateCodex(arguments)
-        case "gemini": try validateGemini(arguments)
+        case "gemini", "grok": try validateScopedMCP(command, arguments)
+        case "agy": try validateAntigravity(arguments)
         case "kiro-cli": try validateKiro(arguments)
         default: throw OperationEngineError.commandNotAllowed(executable)
         }
@@ -49,7 +50,7 @@ struct OperationCommandPolicy: Sendable {
 
     /// The name a command is checked under.
     ///
-    /// A bare name is one of the four this app runs. An absolute path is a
+    /// A bare name must be on the explicit allowlist. An absolute path is a
     /// client's own tool at the one place `ClientExecutableLocator` found it,
     /// and nothing else: plans carry the located path so that an app launched
     /// outside a login shell still reaches the tool, and a path that is not the
@@ -253,7 +254,10 @@ struct OperationCommandPolicy: Sendable {
         throw OperationEngineError.commandArgumentsNotAllowed("codex")
     }
 
-    private func validateGemini(_ arguments: [String]) throws {
+    // The scope and HTTP options match, but these two clients put the
+    // separator at different positions for stdio.
+    private func validateScopedMCP(_ command: String, _ arguments: [String]) throws {
+        if command == "grok", arguments == ["mcp", "list", "--json"] { return }
         if arguments.count == 5,
             arguments[0] == "mcp",
             arguments[1] == "remove",
@@ -275,20 +279,18 @@ struct OperationCommandPolicy: Sendable {
         {
             return
         }
-        if arguments.count >= 9,
-            arguments[0] == "mcp",
-            arguments[1] == "add",
-            arguments[2] == "--scope",
-            ["user", "project"].contains(arguments[3]),
-            arguments[4] == "--transport",
-            arguments[5] == "stdio",
-            Self.isSafeMCPIdentifier(arguments[6]),
-            arguments[7] == "--",
-            Self.isSafeStdioCommand(Array(arguments.dropFirst(8)))
+        if arguments.count >= 8, arguments.prefix(3) == ["mcp", "add", "--scope"],
+            ["user", "project"].contains(arguments[3]), arguments[4] == "--transport", arguments[5] == "stdio",
+            Self.isSafeMCPIdentifier(arguments[6])
         {
-            return
+            if command == "grok", arguments[7] == "--", Self.isSafeStdioCommand(Array(arguments.dropFirst(8))) { return }
+            if command == "gemini", arguments.count == 8 || (arguments.count >= 10 && arguments[8] == "--"),
+                Self.isSafeStdioCommand([arguments[7]] + arguments.dropFirst(9))
+            {
+                return
+            }
         }
-        if arguments.count == 3,
+        if command == "gemini", arguments.count == 3,
             arguments[0] == "extensions",
             arguments[1] == "link"
         {
@@ -298,7 +300,19 @@ struct OperationCommandPolicy: Sendable {
             }
             return
         }
-        throw OperationEngineError.commandArgumentsNotAllowed("gemini")
+        throw OperationEngineError.commandArgumentsNotAllowed(command)
+    }
+
+    // agy 1.5.27 writes user scope only. Require the option terminator
+    // before the reviewed stdio executable and its arguments.
+    private func validateAntigravity(_ arguments: [String]) throws {
+        if arguments == ["mcp", "list"] { return }
+        if arguments.count == 3, arguments.prefix(2) == ["mcp", "remove"], Self.isSafeMCPIdentifier(arguments[2]) { return }
+        if arguments.count >= 6, arguments.prefix(3) == ["mcp", "add", "--type"], Self.isSafeMCPIdentifier(arguments[4]) {
+            if arguments[3] == "http", arguments.count == 6, Self.isSafeHTTPDestination(arguments[5]) { return }
+            if arguments[3] == "stdio", arguments[5] == "--", Self.isSafeStdioCommand(Array(arguments.dropFirst(6))) { return }
+        }
+        throw OperationEngineError.commandArgumentsNotAllowed("agy")
     }
 
     /// Exactly the shapes `MCPClientCommand` emits for Kiro, verified against
@@ -361,7 +375,7 @@ struct OperationCommandPolicy: Sendable {
         throw OperationEngineError.commandArgumentsNotAllowed("kiro-cli")
     }
 
-    private static let allowedCommands: Set<String> = ["claude", "codex", "gemini", "kiro-cli", "git"]
+    private static let allowedCommands: Set<String> = ["claude", "codex", "gemini", "kiro-cli", "grok", "agy", "git"]
 
     static func isSafePluginIdentifier(_ value: String) -> Bool {
         !value.isEmpty

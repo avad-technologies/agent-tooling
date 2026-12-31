@@ -3,7 +3,15 @@ export const MAX_JSON_BYTES = 1_048_576;
 
 export type ComponentKind = "skill" | "mcp-server" | "plugin";
 export type SkillScope = "global" | "project";
-export type SkillTarget = "codex" | "claude-code" | "gemini";
+export const SKILL_TARGETS = {
+  codex: "Codex",
+  "claude-code": "Claude Code",
+  gemini: "Gemini CLI",
+  "kiro-cli": "Kiro CLI",
+  grok: "Grok Build",
+  antigravity: "Antigravity CLI",
+} as const;
+export type SkillTarget = keyof typeof SKILL_TARGETS;
 /** The assistant that writes the draft, as the CLI's `--provider` names it. */
 export type SkillProvider = "codex" | "claude";
 

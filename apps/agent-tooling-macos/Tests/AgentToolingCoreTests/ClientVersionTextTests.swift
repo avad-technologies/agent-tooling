@@ -59,8 +59,9 @@ struct ClientCompatibilityTests {
         #expect(ClientCompatibility.minimum(.accountReader, for: .codex) == "0.162.1")
         #expect(ClientCompatibility.minimum(.accountSync, for: .codex) == nil)
         for feature in ClientCompatibility.Feature.allCases {
-            #expect(ClientCompatibility.minimum(feature, for: .gemini) == nil, "\(feature)")
-            #expect(ClientCompatibility.minimum(feature, for: .kiro) == nil, "\(feature)")
+            for client in [ClientKind.gemini, .kiro, .grok, .antigravity] {
+                #expect(ClientCompatibility.minimum(feature, for: client) == nil, "\(feature) for \(client)")
+            }
         }
     }
 
@@ -79,7 +80,11 @@ struct ClientCompatibilityTests {
         #expect(row("Codex CLI")?.contains("| 0.144.0-alpha.4 |") == true)
         #expect(row("Claude Code account reader")?.contains("| 2.1.300; account skill and plugin sync needs 2.1.273 |") == true)
         #expect(row("Codex account reader")?.contains("| 0.162.1 (`codex app-server`) |") == true)
-        #expect(!rows.contains { $0.contains("Gemini") || $0.contains("Kiro") }, "Gemini CLI and Kiro CLI have no minimum")
+        // These versions record exercised command formats. None is a release gate.
+        #expect(row("Gemini CLI")?.contains("| 0.74.1 |") == true)
+        #expect(row("Grok Build TUI")?.contains("| 2.0.25 (public 1.0.116) |") == true)
+        #expect(row("Antigravity CLI")?.contains("| 1.5.27 |") == true)
+        #expect(row("Kiro CLI") == nil)
     }
 
     @Test(arguments: [

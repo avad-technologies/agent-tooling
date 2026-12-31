@@ -1,13 +1,13 @@
 # Next ESLint root directory compatibility
 
-`@next/eslint-plugin-next@16.4.2` uses `fast-glob@3.3.1` only for the
+`@next/eslint-plugin-next@16.4.6` uses `fast-glob@3.3.1` only for the
 `globSync(pattern, { onlyDirectories: true })` call in its root directory
 lookup. That dependency brings in `micromatch` and `braces`;
 [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)
 has no patched `braces` release.
 
 The site overrides only that plugin's `fast-glob` dependency with this local
-package, backed by patched `glob@13.0.6`. It keeps Next's lint rules enabled,
+package, backed by patched `glob@14.0.9`. It keeps Next's lint rules enabled,
 including `no-html-link-for-pages` with explicit `settings.next.rootDir`.
 It exposes the one named export the plugin uses and preserves fast-glob's
 nonempty string/array validation. An empty array remains valid.

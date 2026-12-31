@@ -256,6 +256,7 @@ enum AssistantRunCopy {
         case ".claude": .claude
         case ".gemini": .gemini
         case ".kiro": .kiro
+        case ".grok": .grok
         default: nil
         }
     }

@@ -38,6 +38,7 @@ final class AgentToolingHookUp {
         /// Tooling set that one up.
         case connectedElsewhere(path: String, provenOurs: Bool)
         case waitsForVersion
+        case disabled
         /// Chosen, but not read on this Mac yet.
         case notChecked
         /// Found here, but this Mac does not manage it.
@@ -66,7 +67,7 @@ final class AgentToolingHookUp {
         /// Whether the app's row is the short one, with nothing to run.
         var isQuiet: Bool {
             switch self {
-            case .notChecked, .notManaged, .notFound: true
+            case .disabled, .notChecked, .notManaged, .notFound: true
             default: false
             }
         }
@@ -80,6 +81,7 @@ final class AgentToolingHookUp {
             case .alreadyConnected: return copy.alreadyConnected
             case .connectedElsewhere(let path, _): return copy.connectedToAnotherCopy(at: path)
             case .waitsForVersion: return copy.waitsForVersion
+            case .disabled: return copy.disabled
             case .notChecked: return copy.notChecked
             case .notManaged: return copy.notManaged
             case .notFound: return copy.notFound
@@ -223,7 +225,7 @@ final class AgentToolingHookUp {
             let ticked: Bool
             switch status {
             case .alreadyConnected(provenOurs: false): ticked = available
-            case .waitsForVersion, .notChecked: ticked = available && recorded.contains(client)
+            case .disabled, .waitsForVersion, .notChecked: ticked = available && recorded.contains(client)
             default: ticked = canTick && (choices[client] ?? starting.contains(client))
             }
             return Row(
@@ -445,6 +447,7 @@ final class AgentToolingHookUp {
             return isLocated ? .notManaged : .notFound
         case _ where !isManaged: return .notManaged
         case .waitsForVersion: return .waitsForVersion
+        case .disabled: return .disabled
         case .notConnected: return .ready
         case .alreadyConnected(let proven): return .alreadyConnected(provenOurs: proven)
         case .connectedToAnotherCopy(let path, let proven): return .connectedElsewhere(path: path, provenOurs: proven)
@@ -476,7 +479,7 @@ final class AgentToolingHookUp {
             return Self.commandLines(
                 executable: executable, arguments: AgentToolingConnection.previewArguments(client: client, helperPath: path),
                 helperPath: path)
-        case .waitsForVersion, .notChecked, .notManaged, .notFound:
+        case .disabled, .waitsForVersion, .notChecked, .notManaged, .notFound:
             return []
         }
     }

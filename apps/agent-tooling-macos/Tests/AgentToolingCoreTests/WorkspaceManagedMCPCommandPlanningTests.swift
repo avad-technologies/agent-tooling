@@ -159,8 +159,9 @@ struct WorkspaceManagedMCPCommandPlanningTests {
         #expect(throws: WorkspaceManagedMCPCommandPlanningError.invalidCLIURL) {
             _ = try fixture.plan(executableURL: URL(fileURLWithPath: "/usr/local/bin/codex"))
         }
+        let remoteURL = try #require(URL(string: "https://example.com/claude"))
         #expect(throws: WorkspaceManagedMCPCommandPlanningError.invalidCLIURL) {
-            _ = try fixture.plan(executableURL: try #require(URL(string: "https://example.com/claude")))
+            _ = try fixture.plan(executableURL: remoteURL)
         }
     }
 

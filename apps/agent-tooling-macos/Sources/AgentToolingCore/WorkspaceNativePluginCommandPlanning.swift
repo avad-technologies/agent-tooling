@@ -179,7 +179,7 @@ public enum WorkspaceNativePluginCommandPlanning {
         case .codex:
             expectedExecutable = "codex"
             expectedArguments = ["plugin", "add", route.externalPluginID]
-        case .gemini, .kiro:
+        case .gemini, .kiro, .grok, .antigravity:
             throw WorkspaceNativePluginCommandPlanningError.unsupportedSurface(target.selector.surface)
         }
         guard reviewedInstall.client == client,

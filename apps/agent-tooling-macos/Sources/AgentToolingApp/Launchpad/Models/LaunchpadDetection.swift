@@ -263,6 +263,8 @@ final class LaunchpadDetection: LaunchpadInterruptible {
             case .claude: "https://code.claude.com/docs/en/setup"
             case .gemini: "https://geminicli.com/docs/get-started/installation/"
             case .kiro: "https://kiro.dev/docs/cli/"
+            case .grok: "https://docs.grok.com/build/agents-window/help/getting-started/install"
+            case .antigravity: "https://antigravity.google/cli"
             }
         return URL(string: address) ?? URL(filePath: "/")
     }

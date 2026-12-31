@@ -90,6 +90,27 @@ struct PastedDefinitionParserTests {
         #expect(geminiServer.notes.contains { $0.contains("project folder") })
     }
 
+    @Test func googleAndGrokCommandsPreserveTheirDestination() throws {
+        let cases: [(String, ClientKind)] = [
+            ("grok mcp add --scope project --transport stdio docs -- tool --flag", .grok),
+            ("agy mcp add --type stdio docs -- tool --flag", .antigravity),
+            ("gemini mcp add --scope user --transport stdio docs tool -- --flag", .gemini),
+        ]
+        for (command, client) in cases {
+            let server = try #require(mcpImport(command).servers.first)
+            #expect(server.draft.selectedTargets == [client])
+            #expect(server.draft.transport == .stdio)
+            #expect(server.draft.endpoint == "tool --flag")
+        }
+        let http = try #require(mcpImport("agy mcp add --type http docs https://example.invalid/mcp").servers.first)
+        #expect(http.draft.transport == .http && http.draft.selectedTargets == [.antigravity])
+        for key in ["httpUrl", "serverUrl"] {
+            let json = #"{"mcpServers":{"docs":{"\#(key)":"https://example.invalid/mcp"}}}"#
+            let server = try #require(mcpImport(json).servers.first)
+            #expect(server.draft.transport == .http && server.draft.endpoint == "https://example.invalid/mcp")
+        }
+    }
+
     @Test("Keeps credential names and never their values")
     func dropsCredentialValues() throws {
         let result = try mcpImport("claude mcp add gh -e GITHUB_TOKEN=not-a-real-token-value -- npx -y server-github")

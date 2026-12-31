@@ -56,11 +56,12 @@ command planners can express):
   adapter is willing, but nobody has read an install command out of its help.
 - **Connection** — one record per transport
   `WorkspaceManagedMCPCommandPlanning` can actually spell for that client, at
-  the scopes that client honours. Both `HTTP` and `stdio` for Claude Code,
-  Codex CLI and Gemini CLI; scopes `user`, `project`, `local project` and
-  `workspace` for Claude and Gemini, and `user` alone for Codex, whose MCP
-  command has no scope flag. Managed, account and session appear nowhere: the
-  planner produces no working directory for them.
+  the scopes that client honours. All six CLI clients support `HTTP` and
+  `stdio`. Claude Code, Gemini CLI and Kiro CLI accept user and project
+  placements, with client-specific translations for local and workspace
+  requests. Grok Build accepts user and project. Codex and Antigravity CLI
+  take user scope only. The planner produces no working directory for
+  managed, account or session placements.
 - **Connector** — no record. Nothing here installs one.
 
 A client whose command did not answer, or answered without a version, produces

@@ -287,37 +287,27 @@ extension LaunchpadCopy.FinishSetup {
     static let raycast = "Raycast"
     static let terminal = "Terminal"
 
-    /// Raycast is here, its Agent Tooling extension is not.
     static func raycastWithoutExtension(_ commands: [String]) -> String {
-        "Raycast is on this Mac; the Agent Tooling extension is not. \(itsCommands(commands)) It needs the signed release build."
+        "Raycast is installed. Add the Agent Tooling extension to use \(names(commands)). The extension needs a signed release build."
     }
 
-    /// Raycast and its Agent Tooling extension are both here.
     static func raycastWithExtension(_ commands: [String]) -> String {
-        "Raycast and the Agent Tooling extension are on this Mac. \(itsCommands(commands))"
+        "Raycast and the Agent Tooling extension are installed. The current extension includes \(names(commands))."
     }
 
-    /// Raycast is not here.
     static func noRaycast(_ commands: [String]) -> String {
-        let count = spelled(commands.count)
-        let list = names(commands)
-        return "Raycast is not on this Mac. Its Agent Tooling extension adds \(count) commands: \(list). It needs the signed release build."
+        "Install Raycast and its Agent Tooling extension to use \(names(commands)). The extension needs a signed release build."
     }
 
-    /// "Its six commands: Search Agent Tooling, …".
-    private static func itsCommands(_ commands: [String]) -> String {
-        let count = spelled(commands.count)
-        let list = names(commands)
-        return "Its \(count) commands: \(list)."
-    }
-
-    /// Command names one after another, as Raycast lists them.
     private static func names(_ commands: [String]) -> String {
-        commands.joined(separator: ", ")
+        guard commands.count > 1, let last = commands.last else { return commands.first ?? "" }
+        return commands.dropLast().joined(separator: ", ") + ", and " + last
     }
 
     /// What to type once the tool is on the path.
-    static let terminalCommands = ["agent-tooling scan", "agent-tooling doctor", "agent-tooling search <words>"]
+    static let terminalCommands = [
+        "agent-tooling access --json", "agent-tooling scan", "agent-tooling doctor", "agent-tooling search <words>",
+    ]
 
     /// A copy with no command-line tool inside it, such as a local build.
     static let noCommandLineTool = "The command-line tool comes inside Agent Tooling in Applications."

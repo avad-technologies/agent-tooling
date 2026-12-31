@@ -123,6 +123,15 @@ does not disable independently configured MCP servers; the read-only sandbox
 restricts shell commands, not those servers. These reviews therefore require
 trust in that CLI configuration.
 
+Managing additional clients does not extend the assistant's history readers.
+Scheduled summaries are limited to managed clients with a conversation
+reader. The Claude review excludes Google history, temporary sessions,
+Antigravity session and artifact folders, project metadata, and the shared
+Google app and MCP configuration files. The same exclusions appear in the
+Codex instructions. Grok's home directory stays outside the folder list.
+[Apps → Access](tool-access.md) reads specific local settings separately,
+without starting an assistant or sending the report to one.
+
 The web is added only for a client review: Claude Code gets `WebSearch` and
 `WebFetch` scoped to the apps' documentation hosts (`documentationHosts`);
 Codex gets `--search`. The host allowlist applies only to Claude Code's

@@ -28,15 +28,15 @@ struct StagePrimitivesTests {
         #expect(SheetSize.stageSheet.height < WindowSize.stage.height)
     }
 
-    /// The tiles sit at x 136 / 332 / 528 / 724 (their centres), y 170, on
+    /// The tiles sit at the same horizontal centres, y 170, on
     /// every screen that draws them, and the poster's places wait there.
     @Test func theWellsColumnsPutTheTilesWhereTheMockupsDo() {
         let centres = (0..<ClientKind.allCases.count).map { index in
             StageLayout.Grid.sideInset + StageLayout.Well.columnInset
                 + CGFloat(index) * (StageLayout.Well.column + StageLayout.Well.columnGap) + StageLayout.Well.column / 2
         }
-        #expect(centres == [136, 332, 528, 724])
-        #expect(StageLayout.Well.columnInset == 14)
+        #expect(centres == [110, 238, 366, 494, 622, 750])
+        #expect(StageLayout.Well.columnInset == 18)
         #expect(StageLayout.Grid.contentTop + StageLayout.Header.heroHeight + StageLayout.Well.tileTop == 170)
         #expect(StageLayout.Grid.contentTop + StageLayout.Poster.placesTop == 170)
         #expect(StageLayout.Grid.contentTop + StageLayout.Poster.markTop == 40)

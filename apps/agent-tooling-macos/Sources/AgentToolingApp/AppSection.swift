@@ -18,6 +18,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     /// clients. The name was an earlier screen's; that screen recorded
     /// connections by hand and is gone, and this one reads the accounts.
     case accounts = "Accounts"
+    case access = "Access"
     case appSettings = "App settings"
     case health = "Health"
     case checkup = "Checkup"
@@ -59,7 +60,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     var sidebarDestination: AppSection {
         switch self {
         case .plugins, .mcpServers, .presets: .skills
-        case .appSettings, .health, .checkup, .accounts: .syncCenter
+        case .appSettings, .health, .checkup, .accounts, .access: .syncCenter
         case .history: .activity
         case .sync: .settings
         default: self
@@ -69,7 +70,8 @@ enum AppSection: String, CaseIterable, Identifiable {
     var workspaceTabs: [AppSection] {
         switch self {
         case .skills, .plugins, .mcpServers, .presets: [.skills, .plugins, .mcpServers, .presets]
-        case .syncCenter, .accounts, .appSettings, .health, .checkup: [.syncCenter, .accounts, .checkup, .appSettings, .health]
+        case .syncCenter, .access, .accounts, .appSettings, .health, .checkup:
+            [.syncCenter, .access, .accounts, .checkup, .appSettings, .health]
         case .activity, .history: [.activity, .history]
         case .settings, .sync: [.settings, .sync]
         default: []
@@ -82,7 +84,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     var workspaceTitle: String? {
         switch self {
         case .skills, .plugins, .mcpServers, .presets: "Library"
-        case .syncCenter, .accounts, .checkup, .appSettings, .health: "Apps"
+        case .syncCenter, .access, .accounts, .checkup, .appSettings, .health: "Apps"
         case .activity, .history: "Activity"
         case .settings, .sync: "Settings"
         default: nil
@@ -100,6 +102,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .presets: "square.stack"
         case .syncCenter: "desktopcomputer"
         case .accounts: "person.badge.key"
+        case .access: "lock.shield"
         case .appSettings: "slider.horizontal.3"
         case .health: "waveform.path.ecg"
         case .checkup: "stethoscope"

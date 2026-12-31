@@ -11,9 +11,8 @@ enum ConnectionHealthListing {
     /// this app knows how to read (Gemini today).
     static func arguments(for client: ClientKind) -> [String]? {
         switch client {
-        case .claude: ["mcp", "list"]
-        case .codex: ["mcp", "list", "--json"]
-        case .kiro: ["mcp", "list"]
+        case .claude, .kiro, .antigravity: ["mcp", "list"]
+        case .codex, .grok: ["mcp", "list", "--json"]
         case .gemini: nil
         }
     }
@@ -66,6 +65,9 @@ public struct ConnectionHealthProbe: Sendable {
     /// tool is not located, comes back unavailable with the reason; a command
     /// that exits nonzero carries its redacted error as the reason.
     public func probe(_ client: ClientKind) async -> ConnectionHealthClientResult {
+        // Gemini CLI's list command can launch every configured server. Use
+        // saved registrations here. Do not start a user's servers to count them.
+        if client == .gemini { return savedGeminiConnections() }
         guard let arguments = ConnectionHealthListing.arguments(for: client) else {
             return .init(
                 client: client, entries: [],
@@ -88,6 +90,12 @@ public struct ConnectionHealthProbe: Sendable {
                     client: client, entries: [],
                     unavailableReason: "\(client.rawValue) could not list its connections: \(detail)")
             }
+            if client == .grok || client == .antigravity {
+                guard let entries = ConnectionHealthReport.configuredEntries(client: client, text: output.standardOutput) else {
+                    return .init(client: client, entries: [], unavailableReason: "\(client.rawValue) returned an unreadable MCP listing.")
+                }
+                return .init(client: client, entries: entries, unavailableReason: nil)
+            }
             let entries: [ConnectionHealthEntry] =
                 client == .codex
                 ? ConnectionHealthReport.parseCodex(jsonOrText: output.standardOutput)
@@ -99,6 +107,26 @@ public struct ConnectionHealthProbe: Sendable {
                 unavailableReason:
                     "\(client.rawValue) could not be checked: \(SensitiveValueRedactor.redact(error.localizedDescription))")
         }
+    }
+
+    private func savedGeminiConnections() -> ConnectionHealthClientResult {
+        let finding = ToolAccessReview(homeURL: homeURL, clients: [.gemini]).inspectClient(.gemini)
+        let entries = finding.entries.filter { $0.kind == .server }.map {
+            if let id = $0.extensionID {
+                return ConnectionHealthReport.savedEntry(
+                    client: .gemini, name: "ext:\(id):\($0.name)", source: .plugin(id), enabled: $0.value == "On")
+            }
+            return ConnectionHealthReport.savedEntry(client: .gemini, name: $0.name, source: .user, enabled: $0.value == "On")
+        }
+        let reason: String?
+        if finding.incomplete {
+            reason = "Some Gemini CLI settings could not be read."
+        } else if finding.filesRead == 0 {
+            reason = "No Gemini CLI settings found. Check your servers in Gemini CLI."
+        } else {
+            reason = nil
+        }
+        return .init(client: .gemini, entries: entries, unavailableReason: reason)
     }
 
     /// The list command a check runs for `client`, as a person would type it:

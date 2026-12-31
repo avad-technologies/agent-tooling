@@ -83,7 +83,7 @@ struct MCPCapabilitySection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
             HStack(spacing: Space.md) {
-                Text("Capabilities").font(AgentFont.heading)
+                Text("Tool preferences").font(AgentFont.heading)
                 Spacer()
                 if let summary = intent.summary {
                     Text(summary)
@@ -92,6 +92,13 @@ struct MCPCapabilitySection: View {
                 }
             }
             .padding(.horizontal, Space.xxs)
+
+            if !toolNames.isEmpty {
+                Text(MCPCapabilityIntent.enforcementNotice)
+                    .font(AgentFont.body)
+                    .foregroundStyle(.secondary)
+                    .wrapsLines()
+            }
 
             VStack(spacing: 0) {
                 if toolNames.isEmpty {
@@ -118,10 +125,6 @@ struct MCPCapabilitySection: View {
                 HStack(alignment: .top, spacing: Space.md) {
                     Image(systemName: "info.circle").foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: Space.xs) {
-                        Text(MCPCapabilityIntent.enforcementNotice)
-                            .font(AgentFont.caption)
-                            .foregroundStyle(.secondary)
-                            .wrapsLines()
                         if let recordPath = capabilities.recordPath {
                             LocationText(path: recordPath)
                         }
@@ -177,9 +180,9 @@ struct MCPCapabilitySection: View {
                 )
             )
             .labelsHidden()
-            .toggleStyle(.switch)
-            .controlSize(.mini)
-            .accessibilityLabel("Want \(name)")
+            .toggleStyle(.checkbox)
+            .help("Save this preference. The app’s permissions stay the same.")
+            .accessibilityLabel("Select \(name) as a preference")
         }
         .padding(.horizontal, Space.xl)
         .frame(minHeight: Size.compactRowHeight)

@@ -32,6 +32,13 @@ public enum AccountProvider: String, Codable, CaseIterable, Identifiable, Sendab
     }
 
     /// The local client that reads this account on a Mac.
+    public var settingsFile: ClientConfigurationFile {
+        switch self {
+        case .claude: .claudeSettings
+        case .chatGPT: .codexConfig
+        }
+    }
+
     public var client: ClientKind {
         switch self {
         case .claude: .claude

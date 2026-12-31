@@ -96,7 +96,7 @@ enum StarterShelf {
         switch client {
         case .claude: prefix = "claude:"
         case .codex: prefix = "codex:"
-        case .gemini, .kiro: return nil
+        case .gemini, .kiro, .grok, .antigravity: return nil
         }
         guard packageID.hasPrefix(prefix) else { return nil }
         return String(packageID.dropFirst(prefix.count))

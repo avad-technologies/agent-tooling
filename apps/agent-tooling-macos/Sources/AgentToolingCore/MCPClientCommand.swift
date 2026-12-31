@@ -11,12 +11,7 @@ import Foundation
 /// only surface when a plan was executed.
 enum MCPClientCommand {
     static func executable(for client: ClientKind) -> String {
-        switch client {
-        case .claude: "claude"
-        case .codex: "codex"
-        case .gemini: "gemini"
-        case .kiro: "kiro-cli"
-        }
+        ClientExecutableLocator.executableName(for: client)
     }
 
     /// The scope word a client expects. Gemini has no separate local scope, so
@@ -62,10 +57,22 @@ enum MCPClientCommand {
             return ["mcp", "add", serverID, "--url", destination.endpoint]
         case (.codex, .stdio):
             return ["mcp", "add", serverID, "--"] + destination.command
-        case (.gemini, .http):
+        case (.gemini, .http), (.grok, .http):
             return ["mcp", "add", "--scope", scopeWord, "--transport", "http", serverID, destination.endpoint]
         case (.gemini, .stdio):
+            // Gemini CLI 0.74 requires the executable as its second positional.
+            // Put the separator before server arguments so --trust and --env
+            // can never be interpreted as options to Gemini.
+            guard let program = destination.command.first else { return [] }
+            var arguments = ["mcp", "add", "--scope", scopeWord, "--transport", "stdio", serverID, program]
+            if destination.command.count > 1 { arguments += ["--"] + destination.command.dropFirst() }
+            return arguments
+        case (.grok, .stdio):
             return ["mcp", "add", "--scope", scopeWord, "--transport", "stdio", serverID, "--"] + destination.command
+        case (.antigravity, .http):
+            return ["mcp", "add", "--type", "http", serverID, destination.endpoint]
+        case (.antigravity, .stdio):
+            return ["mcp", "add", "--type", "stdio", serverID, "--"] + destination.command
         // Verified against kiro-cli 2.23.0 (`kiro-cli mcp add --help`): named
         // flags rather than positional arguments, one `--args` per argument.
         case (.kiro, .http):
@@ -82,16 +89,19 @@ enum MCPClientCommand {
         switch client {
         case .claude: return ["mcp", "remove", "--scope", scopeWord, serverID]
         case .codex: return ["mcp", "remove", serverID]
-        case .gemini: return ["mcp", "remove", "--scope", scopeWord, serverID]
+        case .gemini, .grok: return ["mcp", "remove", "--scope", scopeWord, serverID]
+        case .antigravity: return ["mcp", "remove", serverID]
         case .kiro: return ["mcp", "remove", "--name", serverID, "--scope", scopeWord]
         }
     }
 
-    /// True when the client can honour the requested scope. Codex is the only
-    /// client without a scope selector today.
+    /// Never widen a project request to a user's global configuration.
     static func supportsScope(_ scope: ToolingScope, client: ClientKind) -> Bool {
-        guard client == .codex else { return true }
-        return scopeArgument(for: scope, client: client) == "user"
+        switch client {
+        case .codex, .antigravity: scope == .user
+        case .grok: scope == .user || scope == .project
+        case .claude, .gemini, .kiro: true
+        }
     }
 
     /// The OAuth login command for one server, for the clients that run one.
@@ -107,7 +117,7 @@ enum MCPClientCommand {
         // opening a browser from inside a process the app owns; the app opens
         // that URL itself, so the person sees where they are being sent.
         case .claude, .codex: ["mcp", "login", serverID, "--no-browser"]
-        case .gemini, .kiro: nil
+        case .gemini, .kiro, .grok, .antigravity: nil
         }
     }
 }

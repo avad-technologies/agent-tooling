@@ -330,12 +330,18 @@ struct WorkspacePlacementTests {
     @Test func geminiAlsoReadsTheFolderCodexInstallsInto() throws {
         let home = URL(filePath: "/Users/example", directoryHint: .isDirectory)
         #expect(NativeSkillDestination.alsoReads(.gemini) == [.codex])
-        for client in ClientKind.allCases where client != .gemini {
+        #expect(NativeSkillDestination.alsoReads(.antigravity) == [.codex, .gemini])
+        for client in ClientKind.allCases where client != .gemini && client != .antigravity {
             #expect(NativeSkillDestination.alsoReads(client).isEmpty)
         }
         let codexFolder = try NativeSkillDestination.directory(client: .codex, homeURL: home, scope: .user, projectRoot: nil)
         let geminiRoots = GeminiCLIAdapter().readLocations(homeURL: home).skillRoots.map(\.standardizedFileURL)
         #expect(geminiRoots.contains(codexFolder.standardizedFileURL))
+        let googleRoots = AntigravityCLIAdapter().readLocations(homeURL: home).skillRoots.map(\.standardizedFileURL)
+        for client in NativeSkillDestination.alsoReads(.antigravity) {
+            let folder = try NativeSkillDestination.directory(client: client, homeURL: home, scope: .user, projectRoot: nil)
+            #expect(googleRoots.contains(folder.standardizedFileURL))
+        }
     }
 
     // MARK: - Fixture

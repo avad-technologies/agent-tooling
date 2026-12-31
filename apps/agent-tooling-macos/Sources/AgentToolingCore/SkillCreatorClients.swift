@@ -353,7 +353,7 @@ enum SkillCreatorClientAdapters {
         switch client {
         case .claude: ClaudeSkillCreatorAdapter()
         case .codex: CodexSkillCreatorAdapter()
-        case .gemini, .kiro: nil
+        case .gemini, .kiro, .grok, .antigravity: nil
         }
     }
 }

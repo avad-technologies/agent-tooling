@@ -88,7 +88,7 @@ struct AppNavigationStateTests {
         #expect(AppSection.health.tabTitle == "Health")
         #expect(AppSection.health.sidebarDestination == .syncCenter)
         #expect(AppSection.health.workspaceTitle == "Apps")
-        #expect(AppSection.health.workspaceTabs == [.syncCenter, .accounts, .checkup, .appSettings, .health])
+        #expect(AppSection.health.workspaceTabs == [.syncCenter, .access, .accounts, .checkup, .appSettings, .health])
         // The family's other members offer the same tab row, so Health is
         // reachable from Clients and from Settings within Apps.
         #expect(AppSection.syncCenter.workspaceTabs.contains(.health))
@@ -283,7 +283,7 @@ struct AppSectionTests {
     func tabFamiliesAreSymmetric() {
         let families: [[AppSection]] = [
             [.skills, .plugins, .mcpServers, .presets],
-            [.syncCenter, .accounts, .checkup, .appSettings, .health],
+            [.syncCenter, .access, .accounts, .checkup, .appSettings, .health],
             [.activity, .history],
             [.settings, .sync],
         ]

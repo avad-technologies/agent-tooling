@@ -244,7 +244,20 @@ struct WindowConfigurator: NSViewRepresentable {
     }
 }
 
-private final class WindowConfigurationView: NSView {
+/// NSView.window is unsafe_unretained. During window deallocation, SwiftUI
+/// can update a representable from a first-responder notification before
+/// AppKit finishes detaching its subviews. A weak reference captured on
+/// attachment is already nil then, even if NSView.window still points at it.
+class WindowAttachmentView: NSView {
+    private(set) weak var attachedWindow: NSWindow?
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        attachedWindow = newWindow
+        super.viewWillMove(toWindow: newWindow)
+    }
+}
+
+private final class WindowConfigurationView: WindowAttachmentView {
     private var role = AppWindow.main
     private var savesFrames = true
     private var onCloseButton: (@MainActor () -> Void)?
@@ -267,17 +280,21 @@ private final class WindowConfigurationView: NSView {
         self.onWindowClosed = onWindowClosed
     }
 
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if window == nil {
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil || newWindow !== attachedWindow {
             stopObservingKey()
             stopObservingAutosave()
         }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
         configureWindow()
     }
 
     func configureWindow() {
-        guard let window else { return }
+        guard let window = attachedWindow else { return }
         window.identifier = role.identifier
         // The scene supplies a clear backing. The native material, rather than
         // an opaque window fill, determines the sidebar's appearance.

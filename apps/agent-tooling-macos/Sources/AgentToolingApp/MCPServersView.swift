@@ -175,15 +175,17 @@ struct MCPServersView: View {
                     action: performEmptyStateAction)
             } else {
                 serverTable
-                // Says plainly what this screen does not cover, so its absence
-                // reads as a known gap rather than as a missing feature the
-                // person should go looking for.
-                Text("Account connectors — apps you sign into — are not tracked here yet.")
-                    .font(AgentFont.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, WorkspaceLayout.pageInset)
-                    .padding(.vertical, Space.lg)
+                Button {
+                    navigation.open(.section(.access))
+                } label: {
+                    Label("Compare with T3 Code and review permissions", systemImage: "lock.shield")
+                }
+                .buttonStyle(.link)
+                .font(AgentFont.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, WorkspaceLayout.pageInset)
+                .padding(.vertical, Space.lg)
             }
         }
         .paneMaterial()

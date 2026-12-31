@@ -29,16 +29,18 @@ extension LaunchpadCopy.Done {
 
     // What happened.
 
-    /// "3 apps looked after: Codex 0.164.0, Claude Code 2.1.304, Gemini CLI
-    /// 0.38.2 · Kiro CLI not found"; on an empty Mac, "0 apps looked after ·
-    /// Codex, Claude Code, Gemini CLI and Kiro CLI not found".
+    /// The tiles already name missing apps. Keep the spoken list on the
+    /// tiles and the summary short when several clients aren't installed.
     static func appsLookedAfter(_ apps: [(name: String, version: String?)], notFound: [String]) -> String {
         let named = apps.map { app in
             bound([app.name, app.version].compactMap { $0 }.joined(separator: " "))
         }
         var text = "\(CountNoun.app.phrase(apps.count)) looked after"
         if !named.isEmpty { text += ": " + named.joined(separator: ", ") }
-        if !notFound.isEmpty { text += "\(glue)· \(LaunchpadCopy.list(notFound)) not found" }
+        if !notFound.isEmpty {
+            let missing = notFound.count == 1 ? notFound[0] : String(notFound.count)
+            text += "\(glue)· \(missing) not found"
+        }
         return text
     }
 

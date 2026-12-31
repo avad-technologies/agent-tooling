@@ -98,6 +98,7 @@ extension LaunchpadCopy.Helper {
     static let notChecked = "Not checked on this Mac yet"
     /// Found, but this Mac does not manage it (NEW).
     static let notManaged = "Not managed on this Mac"
+    static let disabled = "Disabled in app settings"
     static let waitsForVersion = "Waits for a version"
     static let alreadyConnected = "Already connected"
 

@@ -54,6 +54,28 @@ struct WorkspaceSkillTargetCaptureTests {
         #expect(resolution.requirements.first?.contributions.count == 2)
     }
 
+    @Test func projectSkillsShareOnePhysicalFolderForCodexAndAntigravityWhileGrokHasItsOwn() async throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let projectID = Self.indexedArtifact(42)
+        let surfaces: [TargetSurface] = [.codexCLI, .antigravityCLI, .grokBuild]
+        let capture = try await WorkspaceSkillTargetCapture.capture(
+            homeURL: fixture.home, deviceID: Self.object("00000000-0000-0000-0000-000000000020"),
+            selectors: surfaces.map { .init(surface: $0, scope: .project, logicalProjectID: projectID) },
+            projectRoots: [.init(projectID: projectID, rootPath: fixture.project.path)],
+            observations: Self.observations(surfaces: surfaces))
+        #expect(capture.skipped.isEmpty)
+        let targets = Dictionary(uniqueKeysWithValues: capture.targets.map { ($0.target.selector.surface, $0) })
+        let codex = try #require(targets[.codexCLI])
+        let agy = try #require(targets[.antigravityCLI])
+        let grok = try #require(targets[.grokBuild])
+        #expect(codex.target.physicalDestinationID == agy.target.physicalDestinationID)
+        #expect(codex.target.physicalDestinationID != grok.target.physicalDestinationID)
+        #expect(agy.plannedDirectory.path.hasSuffix("/.agents/skills"))
+        #expect(grok.plannedDirectory.path.hasSuffix("/.grok/skills"))
+        #expect(capture.targets.allSatisfy { !FileManager.default.fileExists(atPath: $0.plannedDirectory.path) })
+    }
+
     @Test func physicalIdentityIncludesDeviceID() async throws {
         let fixture = try Fixture()
         defer { fixture.remove() }

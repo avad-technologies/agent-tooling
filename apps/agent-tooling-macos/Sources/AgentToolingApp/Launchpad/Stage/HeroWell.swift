@@ -1,7 +1,7 @@
 import AgentToolingCore
 import SwiftUI
 
-/// Recessed container with four stable client columns. Height changes by setup
+/// Recessed container with stable client columns. Height changes by setup
 /// step while tile positions remain fixed. It stays unclipped for popovers.
 struct HeroWell<Column: View>: View {
     let height: CGFloat

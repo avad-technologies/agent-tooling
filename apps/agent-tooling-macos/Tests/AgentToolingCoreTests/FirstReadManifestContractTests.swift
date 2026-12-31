@@ -42,9 +42,22 @@ struct FirstReadManifestContractTests {
     }
 
     @Test func turningKiroCLIOnReadsSeventeenPlacesAndRunsTenCommands() {
-        let manifest = Self.manifest(Set(ClientKind.allCases))
+        let manifest = Self.manifest(Self.juniper.union([.kiro]))
         #expect(manifest.placeCount == 17)
         #expect(manifest.commandCount == 10)
+    }
+
+    @Test func everyClientDeclaresItsOwnCommandsAndSharesGoogleAndPortableRoots() throws {
+        let manifest = Self.manifest(Set(ClientKind.allCases))
+        #expect(manifest.placeCount == 25)
+        #expect(manifest.commandCount == 15)
+        let grok = try #require(manifest.apps.first { $0.client == .grok })
+        #expect(grok.commands.map(\.display) == ["grok --version", "grok plugin list --json", "grok mcp list --json"])
+        #expect(grok.places.map(\.display) == ["~/.grok/config.toml", "~/.grok/skills", "~/.grok/plugins", "~/.grok/installed-plugins"])
+        let agy = try #require(manifest.apps.first { $0.client == .antigravity })
+        #expect(agy.commands.map(\.display) == ["agy --version", "agy plugin list --json"])
+        #expect(agy.places.filter(\.isLinked).map(\.display) == ["~/.gemini/skills", "~/.agents/skills"])
+        #expect(agy.places.contains { $0.display == "~/.gemini/config/mcp_config.json" })
     }
 
     @Test func noAppReadsNothingAndRunsNothing() {
@@ -67,7 +80,10 @@ struct FirstReadManifestContractTests {
             manifest.apps.map { $0.places.map(\.display) } == [
                 ["~/.codex/config.toml", "~/.agents/skills", "~/.codex/skills", "~/.codex/plugins"],
                 ["~/.claude/settings.json", "~/.claude.json", "~/.claude/skills", "~/.claude/plugins", "~/.claude/projects"],
-                ["~/.gemini/settings.json", "~/.gemini/settings.toml", "~/.gemini/skills", "~/.gemini/extensions", "~/.agents/skills"],
+                [
+                    "~/.gemini/settings.json", "~/.gemini/mcp-server-enablement.json", "~/.gemini/skills", "~/.gemini/extensions",
+                    "~/.agents/skills",
+                ],
             ])
         #expect(
             manifest.apps.map { $0.commands.map(\.display) } == [
@@ -96,9 +112,9 @@ struct FirstReadManifestContractTests {
                 "Claude Code:plugins:~/.claude/plugins",
                 "Claude Code:projectHistory:~/.claude/projects",
                 "Gemini CLI:configuration:~/.gemini/settings.json",
-                "Gemini CLI:configuration:~/.gemini/settings.toml",
+                "Gemini CLI:configuration:~/.gemini/mcp-server-enablement.json",
                 "Gemini CLI:skills:~/.gemini/skills",
-                "Gemini CLI:skills:~/.gemini/extensions",
+                "Gemini CLI:plugins:~/.gemini/extensions",
                 "shared:skills:~/.agents/skills",
             ])
         #expect(
@@ -147,7 +163,7 @@ struct FirstReadManifestContractTests {
     }
 
     /// Codex also declares its plugin cache, inside `~/.codex/plugins`, and
-    /// Gemini CLI declares `~/.gemini/extensions` twice; each is one place.
+    /// Gemini extension manifests and their skills share a single declared folder.
     @Test func nestedAndRepeatedRootsAreOnePlace() {
         let manifest = Self.manifest([.codex, .gemini])
         let displays = manifest.apps.flatMap { $0.places.map(\.display) }
@@ -192,7 +208,7 @@ struct FirstReadManifestContractTests {
     }
 
     @Test func kiroCLIReadsItsOwnThreePlacesAndRunsOneCommand() throws {
-        let kiro = try #require(Self.manifest(Set(ClientKind.allCases)).apps.last)
+        let kiro = try #require(Self.manifest(Set(ClientKind.allCases)).apps.first { $0.client == .kiro })
         #expect(kiro.client == .kiro)
         #expect(kiro.places.map(\.display) == ["~/.kiro/settings/mcp.json", "~/.kiro/settings/cli.json", "~/.kiro/skills"])
         #expect(kiro.commands.map(\.display) == ["kiro-cli --version"])

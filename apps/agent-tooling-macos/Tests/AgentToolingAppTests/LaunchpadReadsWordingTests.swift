@@ -21,9 +21,9 @@ struct LaunchpadReadsWordingTests {
         #expect(apps.title == "Choose the apps this Mac manages")
         #expect(
             apps.subtitle
-                == "Codex, Claude Code, Gemini CLI and Kiro CLI are the coding agents Agent Tooling works with. Here they are your apps, under Apps in the sidebar."
+                == "Select the coding apps to scan on this Mac. You can review companion apps and permissions later in Apps › Access."
         )
-        #expect([apps.foundAt, apps.notFound, apps.whereLooked] == ["Found at", "Not found", "Where Agent Tooling looked…"])
+        #expect([apps.foundAt, apps.notFound, apps.whereLooked] == ["Found at", "Not found", "Checked folders…"])
         #expect(apps.whereLookedTitle == "Where Agent Tooling looked")
         #expect(apps.nothingFound("Kiro CLI") == "Nothing from Kiro CLI was found on this Mac.")
         #expect(apps.howToInstall("Kiro CLI") == "How to install Kiro CLI")
@@ -41,12 +41,13 @@ struct LaunchpadReadsWordingTests {
         #expect(apps.emptyTitle == "No apps found on this Mac yet")
         #expect(
             apps.emptySubtitle
-                == "Codex, Claude Code, Gemini CLI and Kiro CLI are the coding agents Agent Tooling works with. Once one is installed, it is one of your apps, under Apps in the sidebar."
+                == "You can start with an empty library. Install a coding app and check again, or review companion apps in Apps › Access."
         )
         #expect(apps.worksWithout == "Your library works without an app; turn one on when it is installed.")
         #expect(
             ClientKind.allCases.map { apps.howToInstall($0.rawValue) } == [
                 "How to install Codex", "How to install Claude Code", "How to install Gemini CLI", "How to install Kiro CLI",
+                "How to install Grok Build", "How to install Antigravity CLI",
             ])
     }
 

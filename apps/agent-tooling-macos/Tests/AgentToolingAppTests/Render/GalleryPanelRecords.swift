@@ -64,6 +64,9 @@ struct GalleryPanelRecord {
             panel: SourcePanel(file: "SyncSettingsView.swift", builtIn: "SyncSettingsView.chooseCheckout", prompt: "Use folder"),
             chooses: "folders (this Mac's checkout of the sync repository)"),
         GalleryPanelRecord(
+            panel: SourcePanel(file: "ToolAccessView.swift", builtIn: "ToolAccessView.chooseDirectory", prompt: "Use folder"),
+            chooses: "folders (T3 Code home or one coding project to check)"),
+        GalleryPanelRecord(
             panel: SourcePanel(
                 file: "WorkspaceAuthoringSheets.swift", builtIn: "WorkspaceAttachFolderSheet.choose", prompt: "Use folder"),
             chooses: "folders (a folder you author in, to attach)"),

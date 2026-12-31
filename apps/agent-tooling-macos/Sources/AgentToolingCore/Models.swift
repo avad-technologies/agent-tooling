@@ -12,6 +12,8 @@ public enum ClientKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case claude = "Claude Code"
     case gemini = "Gemini CLI"
     case kiro = "Kiro CLI"
+    case grok = "Grok Build"
+    case antigravity = "Antigravity CLI"
 
     public var id: String { rawValue }
 
@@ -24,6 +26,8 @@ public enum ClientKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .codex: .codexCLI
         case .gemini: .geminiCLI
         case .kiro: .kiroCLI
+        case .grok: .grokBuild
+        case .antigravity: .antigravityCLI
         }
     }
 }
@@ -407,17 +411,7 @@ public struct MCPDraft: Sendable, Equatable {
     public var authentication = "OAuth"
     public var scope: ToolingScope = .user
     public var projectRoot = ""
-    public var addToCodex = true
-    public var addToClaude = true
-    public var addToGemini = true
-
-    public var selectedTargets: Set<ClientKind> {
-        var targets: Set<ClientKind> = []
-        if addToClaude { targets.insert(.claude) }
-        if addToCodex { targets.insert(.codex) }
-        if addToGemini { targets.insert(.gemini) }
-        return targets
-    }
+    public var selectedTargets: Set<ClientKind> = Set(ClientKind.allCases)
 
     public init() {}
 }

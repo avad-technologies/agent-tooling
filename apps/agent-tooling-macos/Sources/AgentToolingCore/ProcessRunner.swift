@@ -159,6 +159,20 @@ public struct ProcessCommandRunner: CommandRunning, StandardInputCommandRunning 
         maximumOutputBytes: Int,
         controller: RunningProcessController
     ) async throws -> CommandOutput {
+        // An isolated home can have a deliberately missing client. Falling
+        // through to the system PATH here would still run the host's copy.
+        let isolatedExecutable: URL?
+        if !executable.contains("/"),
+            homeURL.standardizedFileURL.path != FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path,
+            let client = ClientKind.allCases.first(where: { ClientExecutableLocator.executableName(for: $0) == executable })
+        {
+            guard let found = ClientExecutableLocator.locate(client, homeURL: homeURL) else {
+                return CommandOutput(status: 127, standardOutput: "", standardError: "")
+            }
+            isolatedExecutable = found
+        } else {
+            isolatedExecutable = nil
+        }
         let process = Process()
         process.currentDirectoryURL = currentDirectory
         let environment = childEnvironment(
@@ -166,11 +180,13 @@ public struct ProcessCommandRunner: CommandRunning, StandardInputCommandRunning 
             homeURL: homeURL
         )
         process.environment = environment
-        if let launchExecutable = launchExecutableURL(
-            for: executable,
-            environment: environment,
-            currentDirectory: currentDirectory
-        ) {
+        if let launchExecutable = isolatedExecutable
+            ?? launchExecutableURL(
+                for: executable,
+                environment: environment,
+                currentDirectory: currentDirectory
+            )
+        {
             // Resolve PATH explicitly for GUI launches. Preserve the installed
             // symlink path because dispatchers may select their tool by argv[0].
             process.executableURL = launchExecutable

@@ -22,6 +22,7 @@ final class MCPTestHarness {
         artifacts: [ArtifactRecord] = [],
         assignments: [AssignmentContribution] = [],
         observations: [TargetObservation] = [],
+        chosenClients: [ClientKind]? = nil,
         receipts: [OperationReceipt] = [],
         homeRoot: URL? = nil,
         managedPolicyPath: URL? = nil,
@@ -35,6 +36,9 @@ final class MCPTestHarness {
                 artifacts: artifacts, assignments: assignments))
         var device = DeviceWorkspaceState(workspaceID: document.workspaceID)
         device.observations = observations
+        if let chosenClients {
+            device.applicationState = .init(preferences: .init(enabledClients: chosenClients, chosenClients: chosenClients))
+        }
         store = try WorkspaceRevisionStore(
             containerRoot: rootURL.appending(path: "workspaces-v1", directoryHint: .isDirectory),
             workspaceID: document.workspaceID, deviceID: device.deviceID)

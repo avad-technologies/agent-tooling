@@ -32,6 +32,7 @@ supporting engineering notes.
 
 - [Settings](effective-settings-v1.md) — native configuration layers and editing
 - [Standing instructions](standing-instructions-v1.md) — read-only instruction inventory
+- [Tool access and T3 Code](tool-access.md) — permission checks, companion apps and server ownership
 - [Accounts](account-surfaces-v1.md) — account observations and local preferences
 - [Updates](updates-and-policy-v1.md) — cadence and review policies
 - [Checkup](checkup-and-review-v1.md) — configuration audit and proposed fixes

@@ -130,7 +130,7 @@ struct HealthView: View {
                         clientGroup(result)
                     }
                     if visibleResults.allSatisfy({ visibleEntries(in: $0).isEmpty && $0.unavailableReason == nil }) {
-                        everythingConnectedNote
+                        noAttentionNeededNote
                     }
                 }
                 .padding(WorkspaceLayout.pageInset)
@@ -154,11 +154,11 @@ struct HealthView: View {
         .fixedSize()
     }
 
-    private var everythingConnectedNote: some View {
+    private var noAttentionNeededNote: some View {
         EmptyStateView(
             symbol: "checkmark.circle",
-            title: "Everything is connected",
-            message: "No connection needs attention. Switch to All to see every listed connection."
+            title: "No connections need attention",
+            message: "Switch to All to see saved connections, including those that haven’t been tested."
         )
         .frame(height: Size.emptyStatePaneHeight)
     }

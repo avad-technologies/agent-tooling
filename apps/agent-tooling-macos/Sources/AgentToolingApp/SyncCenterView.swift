@@ -804,7 +804,7 @@ struct ManagedClientsPopover: View {
         VStack(alignment: .leading, spacing: Space.lg) {
             Text("Apps you use").font(AgentFont.heading)
             Text(
-                "Unchecked apps are hidden throughout Agent Tooling and excluded from checks and changes. Their software and configuration stay on this Mac."
+                "Choose apps for regular checks and reviewed changes. Unchecking an app keeps its software and settings. You can still include it in a local Access check."
             )
             .font(AgentFont.caption).foregroundStyle(.secondary)
             ForEach(device.availableClients) { client in

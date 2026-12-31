@@ -13,15 +13,15 @@ import Testing
 @MainActor
 struct AgentToolingHookUpTests {
     /// Juniper at Let your apps ask: the three apps that answered start
-    /// ticked, Kiro CLI is not found, and each row carries its exact command.
+    /// ticked, the remaining clients are absent, and each row carries its exact command.
     @Test func theAppsThatAnsweredStartTickedWithTheirCommands() async throws {
         let (fixture, flow, _) = try await Self.juniper(at: .afterPlace)
         defer { fixture.remove() }
         let model = AgentToolingHookUp.of(flow)
         let helper = fixture.helperPath
 
-        #expect(model.rows.map(\.status) == [.ready, .ready, .ready, .notFound])
-        #expect(model.rows.map(\.isTicked) == [true, true, true, false])
+        #expect(model.rows.map(\.status) == [.ready, .ready, .ready, .notFound, .notFound, .notFound])
+        #expect(model.rows.map(\.isTicked) == [true, true, true, false, false, false])
         #expect(model.appsToRecord == [.codex, .claude, .gemini])
         for row in model.rows where row.status == .ready {
             let expected = CommandLineDisplay.rendered(
@@ -115,7 +115,7 @@ struct AgentToolingHookUpTests {
         let model = AgentToolingHookUp.of(flow)
         let head = try #require(try sample.workspace.store.snapshot()).document.revision.id
 
-        #expect(model.rows.map(\.isTicked) == [true, true, false, false])
+        #expect(model.rows.map(\.isTicked) == [true, true, false, false, false, false])
         try #require(LaunchpadAskScreen.footer(flow).primary).action()
 
         #expect(flow.presentedReview != nil)

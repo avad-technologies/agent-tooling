@@ -243,6 +243,7 @@ extension AppSection {
         case .sync: self = .syncCenter
         case .activity: self = .activity
         case .accounts: self = .accounts
+        case .access: self = .access
         case .settings: self = .settings
         case .checkup: self = .checkup
         }

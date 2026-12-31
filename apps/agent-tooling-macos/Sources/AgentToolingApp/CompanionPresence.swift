@@ -24,7 +24,7 @@ enum CompanionPresence {
     /// extension's own names, kept here rather than with the tips' sentences
     /// because they are names, not words of the app's.
     static let raycastCommands = [
-        "Search Agent Tooling", "Create Skill Draft", "Check Setup", "Review Sync", "Review Tooling Insights",
+        "Search Agent Tooling", "Create Skill Draft", "Check Setup", "Review Tool Access", "Review Sync", "Review Tooling Insights",
         "Open Agent Tooling",
     ]
 

@@ -47,6 +47,9 @@ public enum AgentToolingConnection {
         case waitsForVersion
         /// The app is here and has no registration.
         case notConnected
+        /// A saved switch or policy blocks this registration. Do not offer
+        /// to add it again, replace it or override the person's choice.
+        case disabled
         /// The app already runs this copy's helper. `provenOurs` is true only
         /// when a receipt shows Agent Tooling registered it there, so it may
         /// take it out again (D10); one somebody made by hand is theirs.
@@ -143,6 +146,7 @@ public enum AgentToolingConnection {
         guard let observation else { return .notChecked }
         guard observation.installed else { return .notFound }
         if let registration = observation.userScopeMCPRegistration(ofServer: declaredName) {
+            guard registration.isEnabled, observation.mcpMetadata[declaredName]?.enabled != false else { return .disabled }
             let isOurs = proven.contains(observation.surface)
             if let command = registration.command, sameCommand(command, helperPath), registration.arguments == [] {
                 return .alreadyConnected(provenOurs: isOurs)

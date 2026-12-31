@@ -94,6 +94,8 @@ public enum NativePackageAdoption {
         case .codex: "codex.plugin"
         case .gemini: "gemini.plugin"
         case .kiro: "kiro.plugin"
+        case .grok: "grok.plugin"
+        case .antigravity: "antigravity.plugin"
         }
     }
 }

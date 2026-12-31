@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Hosts setup, unreadable-record, and opening states. Window events update the
 /// launch coordinator; close requests confirm through the flow. Hand-off opens
-/// the main window before fading this one. Links wait for the shell during setup.
+/// the main window before fading this one. Welcome can show Access while library routes wait for the shell.
 struct SetupStageWindow: View {
     let launch: AppLaunchState
     @Environment(\.openWindow) private var openWindow

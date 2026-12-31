@@ -76,10 +76,8 @@ struct AgentToolingMCPMain {
 
             Tools fall into two tiers:
 
-              read-only      search_inventory, get_component, get_client_status, list_receipts, get_receipt,
-                             list_pending_requests, get_request_status, open_review_screen
-              queues-review  request_add_mcp_server, request_create_skill, request_install_skill,
-                             request_install_plugin, request_remove_component
+              read-only      \(ToolCatalog.readOnlyTools.map(\.name).joined(separator: ", "))
+              queues-review  \(ToolCatalog.reviewQueueTools.map(\.name).joined(separator: ", "))
 
             A queued request changes nothing. It adds one row for a person to review in the Agent Tooling app, which is the only \
             place a change can be approved. There is no tool that applies, approves or denies, and no argument that relocates the \

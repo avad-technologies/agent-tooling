@@ -470,6 +470,7 @@ struct LaunchpadTileSequenceScreen: LaunchpadScreen {
             .truncationMode(.middle)
             .frame(maxWidth: StageLayout.Well.columnText)
             .frame(height: StageLayout.Well.pathLine)
+            .help(text)
     }
 
     /// Under an app that was not found: where the locator looked, or on an
@@ -1052,7 +1053,7 @@ struct LaunchpadInstallLink: View {
             openURL(LaunchpadDetection.installPage(for: client))
         } label: {
             HStack(spacing: Space.xxs) {
-                Text(LaunchpadCopy.Apps.howToInstall(client.rawValue))
+                Text(LaunchpadCopy.Apps.installGuide)
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: glyph))
                     .accessibilityHidden(true)
@@ -1061,6 +1062,7 @@ struct LaunchpadInstallLink: View {
             .lineLimit(1)
         }
         .buttonStyle(.link)
+        .accessibilityLabel(LaunchpadCopy.Apps.howToInstall(client.rawValue))
         .help(LaunchpadDetection.installPage(for: client).absoluteString)
     }
 }

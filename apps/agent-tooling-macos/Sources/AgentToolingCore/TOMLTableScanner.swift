@@ -1,8 +1,7 @@
 import Foundation
 
-/// A deliberately narrow fallback used only when a client does not expose
-/// machine-readable inventory. It recognizes TOML table headers without
-/// interpreting values, arrays, or executable configuration.
+/// A narrow reader for client configuration. Split headers, assignments and
+/// array elements without evaluating variables, commands or embedded values.
 enum TOMLTableScanner {
     /// The table path a header line names, or nil when the line is not a
     /// single-bracket table header.
@@ -21,10 +20,126 @@ enum TOMLTableScanner {
     }
 
     static func tablePaths(in document: String) -> [[String]] {
-        document.split(separator: "\n").compactMap { line in
+        statements(document).compactMap { line in
             guard let header = tableHeader(String(line)) else { return nil }
             return keyPath(header)
         }
+    }
+
+    /// Keeps multiline values together so their contents cannot become keys or
+    /// table headers. This only separates statements; unsupported values stay unknown.
+    static func statements(_ text: String) -> [String] {
+        let characters = Array(text.replacingOccurrences(of: "\r\n", with: "\n"))
+        var statements: [String] = []
+        var content = ""
+        var quote: Character?
+        var multiline = false
+        var escaped = false
+        var comment = false
+        var depth = 0
+        var index = 0
+        while index < characters.count {
+            let character = characters[index]
+            if comment {
+                if character != "\n" {
+                    index += 1
+                    continue
+                }
+                comment = false
+            }
+            // Ordinary TOML strings end on the same line. A broken quote in
+            // a header must not swallow the next valid server.
+            if character == "\n", quote != nil, !multiline {
+                quote = nil
+                escaped = false
+                depth = 0
+            }
+            if let delimiter = quote {
+                content.append(character)
+                if escaped {
+                    escaped = false
+                } else if delimiter == "\"", character == "\\" {
+                    escaped = true
+                } else if character == delimiter {
+                    if multiline {
+                        var end = index
+                        while end < characters.count, characters[end] == delimiter { end += 1 }
+                        if end - index >= 3 {
+                            content += String(characters[(index + 1)..<end])
+                            index = end - 1
+                            quote = nil
+                            multiline = false
+                        }
+                    } else {
+                        quote = nil
+                    }
+                }
+            } else if character == "#" {
+                comment = true
+            } else if character == "\"" || character == "'" {
+                quote = character
+                multiline =
+                    index + 2 < characters.count
+                    && characters[index + 1] == character && characters[index + 2] == character
+                content.append(character)
+                if multiline {
+                    content.append(character)
+                    content.append(character)
+                    index += 2
+                }
+            } else {
+                content.append(character)
+                if character == "[" || character == "{" { depth += 1 }
+                if character == "]" || character == "}" { depth -= 1 }
+                if character == "\n", depth == 0 {
+                    statements.append(content.trimmingCharacters(in: .whitespacesAndNewlines))
+                    content = ""
+                }
+            }
+            index += 1
+        }
+        if !content.isEmpty { statements.append(content.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        return statements
+    }
+
+    /// Top-level fields of a single array or inline table. Statements have
+    /// already removed comments. Reject incomplete and multiline strings.
+    static func elements(_ value: String, inlineTable: Bool = false) -> [String]? {
+        guard value.first == (inlineTable ? "{" : "["), value.last == (inlineTable ? "}" : "]") else { return nil }
+        var fields: [String] = []
+        var field = ""
+        var quote: Character?
+        var escaped = false
+        var closing: [Character] = []
+        for ch in value.dropFirst().dropLast() {
+            if let delimiter = quote {
+                if ch.isNewline { return nil }
+                if escaped {
+                    escaped = false
+                } else if ch == "\\", delimiter == "\"" {
+                    escaped = true
+                } else if ch == delimiter {
+                    quote = nil
+                }
+            } else if ch == "\"" || ch == "'" {
+                quote = ch
+            } else if ch == "{" || ch == "[" {
+                closing.append(ch == "{" ? "}" : "]")
+            } else if ch == "}" || ch == "]" {
+                guard closing.popLast() == ch else { return nil }
+            } else if ch == ",", closing.isEmpty {
+                let part = field.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !part.isEmpty, fields.count < BoundedFileAccess.maximumDirectoryEntries else { return nil }
+                fields.append(part)
+                field = ""
+                continue
+            }
+            field.append(ch)
+        }
+        guard quote == nil, closing.isEmpty else { return nil }
+        let last = field.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !last.isEmpty { fields.append(last) }
+        return fields
     }
 
     private static func tableHeader(_ line: String) -> String? {

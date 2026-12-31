@@ -113,7 +113,7 @@ struct AccountsView: View {
 
     private var explainer: some View {
         Text(
-            "Your claude.ai and ChatGPT accounts sync themselves to every place you sign in. This tab shows what they give Claude Code and Codex on this Mac. Add, connect and remove things on the vendor's site; the switches here decide what each app loads, and apply the same way on every Mac."
+            "Claude Code and Codex report the account tools they can see on this Mac. Manage connections with the provider. Review companion permissions in Apps › Access."
         )
         .font(AgentFont.caption)
         .foregroundStyle(.secondary)
